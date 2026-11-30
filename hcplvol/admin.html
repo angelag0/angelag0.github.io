@@ -3186,8 +3186,8 @@ PAGES.activities = function () {
         '<button class="btn btn--sm" data-act="actRoster" data-id="' + a.id + '">報名名單</button>' +
         '<button class="btn btn--sm" data-act="actQr" data-id="' + a.id + '">活動 QR</button>' +
         '<button class="btn btn--sm" data-act="actAttend" data-id="' + a.id + '">出席登記</button>' +
-        (done ? '<button class="btn btn--sm btn--danger" disabled aria-describedby="acNoCancel' + a.id + '">取消活動</button>' +
-                '<span class="note" id="acNoCancel' + a.id + '" style="align-self:center">已結算的活動不能取消</span>'
+        (actStarted(a) ? '<button class="btn btn--sm btn--danger" disabled aria-describedby="acNoCancel' + a.id + '">取消活動</button>' +
+                '<span class="note" id="acNoCancel' + a.id + '" style="align-self:center">活動已開始，不能取消</span>'
               : '<button class="btn btn--sm btn--danger" data-act="actCancel" data-id="' + a.id + '">取消活動</button>');
     return [
       '<b>' + esc(a.title) + '</b>' + (a.targetGroupIds.length ? '<br><span class="note">限 ' + esc(a.targetGroupIds.map(function (g) { return grp(g) ? grp(g).name : g; }).join('、')) + '</span>' : ''),
@@ -3205,7 +3205,7 @@ PAGES.activities = function () {
     '<p class="hint" style="margin-top:12px">活動分兩類並獨立標示：<b>教育訓練</b>的受訓時數不併入服務時數、另外統計；' +
     '<b>計時數活動</b>（會議、導覽、支援）計入服務時數。每場活動有專屬的簽到 QR Code。<br>' +
     '志工報名與取消報名都到活動開始時間為止；管理者在「報名名單」手動加入到活動結束前都可以。' +
-    '改活動的日期、時間或地點時，已報名的志工會收到班表異動通知信。不辦了請按「取消活動」：活動留在清單標「已取消」、不能再報名，並通知已報名的志工；活動不提供刪除。</p>',
+    '改活動的日期、時間或地點時，已報名的志工會收到班表異動通知信。不辦了請在活動開始前按「取消活動」：活動留在清單標「已取消」、不能再報名，並通知已報名的志工；活動開始後就不能取消；活動不提供刪除。</p>',
     '<button class="btn btn--pri" data-act="actNew">新增活動</button>');
 };
 function actForm(a) {
@@ -3293,11 +3293,11 @@ function actNotify(a, event, subject) {
     status: noMail.length && noMail.length === a.enrolled.length ? '失敗' : (noMail.length ? '部分失敗' : '成功'),
     failed: noMail.length ? noMail.map(function (v) { return v.name + '（未留 Email）'; }) : undefined });
 }
-/* 取消活動：必填原因、通知已報名者；活動留在清單標「已取消」、不能再報名；不做實體刪除；已結算的不能取消 */
+/* 取消活動：只有活動開始前能取消（取消會寄信給已報名的志工）；必填原因、通知已報名者；活動留在清單標「已取消」、不能再報名；不做實體刪除 */
 ACTIONS.actCancel = function (el) {
   var a = HCV.byId(S.activities, el.getAttribute('data-id'));
   if (!a || a.cancelled) { return; }
-  if (S.activityCheckins[a.id]) { infoBox('不能取消這場活動', '<p>已結算的活動不能取消。</p>'); return; }
+  if (actStarted(a)) { infoBox('不能取消這場活動', '<p>活動已開始，不能取消。</p>'); return; }
   var n = a.enrolled.length;
   confirmBox({
     title: '取消活動：' + a.title, okText: '確認取消活動', cancelText: '返回', reason: '取消原因（必填，會寫進通知信，志工端也看得到）',
