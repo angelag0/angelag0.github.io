@@ -367,7 +367,7 @@ function derive() {
       { id: 'TP5', event: '代班邀請', subject: '{申請人} 邀請您代班：{日期} {時段} {地點}', body: '請至平臺回覆是否接受代班。' },
       { id: 'TP6', event: '代班結果', subject: '代班結果通知：{日期} {時段}', body: '{姓名} 志工您好，{日期} {時段} 的代班已{結果}。' },
       { id: 'TP7', event: '空缺班徵求', subject: '{日期} {時段} {地點} 徵求代班', body: '本班次目前尚缺人手，若您可支援請至平臺回覆。' },
-      { id: 'TP8', event: '活動報名', subject: '活動報名成功：{活動名稱}', body: '{姓名} 志工您好，您已成功報名 {活動名稱}（{日期} {時段}）。' },
+      { id: 'TP8', event: '活動報名', subject: '活動報名通知：{活動名稱}（{結果}）', body: '{姓名} 志工您好，您 {日期} {時段} 的活動「{活動名稱}」：{結果}。' },
       { id: 'TP9', event: '活動行前提醒', subject: '活動提醒：{活動名稱} 將於 {日期} 舉行', body: '請準時出席，現場掃活動專屬 QR Code 報到。' },
       { id: 'TP10', event: '補登結果', subject: '出勤補登結果通知：{日期}', body: '{姓名} 志工您好，您 {日期} 的補登申請{結果}。{原因}' },
       { id: 'TP11', event: '休館通知', subject: '休館通知：{日期} {地點}', body: '{姓名} 志工您好，{地點} 於 {日期} 休館，您當天 {時段} 的班已取消，不列為缺勤也不算請假。' },
@@ -481,7 +481,8 @@ function isAbnormal(a) {
 }
 /* 這一筆出勤已開立、還有效的記點（系統自動開的或管理者開的） */
 function attPoint(a) {
-  return S.violations.filter(function (r) { return r.volunteerId === a.volunteerId && r.date === a.date && r.status === '有效'; })[0] || null;
+  /* 只看從這一筆出勤開立的記點；同一天別的班次的記點不算 */
+  return S.violations.filter(function (r) { return r.attendanceId === a.id && r.status === '有效'; })[0] || null;
 }
 function activePts(id) { return HCV.activePoints(S, id); }
 function yearHours(id) {
@@ -2638,10 +2639,10 @@ function attFiltered() {
 var VT_OF = { '遲到': 'VT1', '早退': 'VT2', '缺勤': 'VT3' };
 function autoRevoke(a) {
   var auto = S.violations.filter(function (r) {
-    return r.volunteerId === a.volunteerId && r.date === a.date && r.status === '有效' && r.source === '出勤異常轉入' && r.by === '系統';
+    return r.attendanceId === a.id && r.status === '有效' && r.source === '出勤異常轉入' && r.by === '系統';
   });
   var manual = S.violations.filter(function (r) {
-    return r.volunteerId === a.volunteerId && r.date === a.date && r.status === '有效' && r.source === '管理者開立';
+    return r.attendanceId === a.id && r.status === '有效' && r.source === '管理者開立';
   });
   var nowType = VT_OF[a.status] || null;
   var changed = 0;
@@ -2654,7 +2655,7 @@ function autoRevoke(a) {
   if (nowType && S.params.autoPointFromAttendance && !auto.some(function (r) { return r.typeId === nowType && r.status === '有效'; })) {
     var ty = HCV.byId(S.violationTypes, nowType);
     if (changed && ty) {
-      var nr = { id: nextId('VR', S.violations), volunteerId: a.volunteerId, date: a.date, typeId: nowType,
+      var nr = { id: nextId('VR', S.violations), attendanceId: a.id, volunteerId: a.volunteerId, date: a.date, typeId: nowType,
         points: ty.points, source: '出勤異常轉入', status: '有效', note: '出勤更正後依新的狀態重新開立', by: '系統' };
       nr.expires = HCV.pointExpiry(S, nr);
       S.violations.push(nr);
@@ -3081,6 +3082,7 @@ function openViolationDrawer(fromAtt) {
     else if (fromAtt.status === '缺勤') { defType = 'VT3'; }
   }
   var dt = HCV.byId(S.violationTypes, defType);
+  vioFromAtt = fromAtt ? fromAtt.id : null;   /* 從出勤按「轉記點」開的，記點記下是哪一筆出勤 */
   vs = vs.filter(function (v) { return v.status !== '審查中'; });
   openDrawer('新增違規記點',
     '<div class="fld fld--wide"><label>志工</label>' + volPick('vwV', vs, { cur: fromAtt ? fromAtt.volunteerId : '', hint: '可見範圍內、非離職的志工' }) + '</div>' +
@@ -3096,6 +3098,7 @@ function openViolationDrawer(fromAtt) {
     '<p class="hint" style="margin-top:12px">開立後立即生效、寄通知信給志工，志工端的累計點數同步增加。系統不會因此自動停權。</p>',
     '<button class="btn btn--pri" data-act="vioCreate">開立記點</button><button class="btn" data-act="closeDrawer">取消</button>');
 }
+var vioFromAtt = null;
 ACTIONS.vioNew = function () { openViolationDrawer(null); };
 ACTIONS.vioType = function (el) {
   var t = HCV.byId(S.violationTypes, el.value);
@@ -3111,7 +3114,7 @@ ACTIONS.vioCreate = function () {
   if (!date || date > HCV.TODAY) { toast('發生日期不得晚於今天'); return; }
   var pts = posInt(val('#vwPts'));
   if (!pts) { toast('記點點數要是 1 以上的整數；記錯了請用撤銷'); return; }
-  var r = { id: nextId('VR', S.violations), volunteerId: vid, date: date, typeId: val('#vwType'),
+  var r = { id: nextId('VR', S.violations), attendanceId: vioFromAtt, volunteerId: vid, date: date, typeId: val('#vwType'),
     points: pts, source: '管理者開立', status: '有效', note: val('#vwNote'), by: ME.name };
   r.expires = HCV.pointExpiry(S, r);   /* 失效日在開立當下就定好：之後改保存期限不回頭改已開的記點 */
   S.violations.push(r);

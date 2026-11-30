@@ -203,9 +203,9 @@
       { id: 'VT4', name: '其他（由管理者說明）', points: 1, auto: false }
     ],
     violations: [
-      { id: 'VR01', volunteerId: 'V001', date: '2026-10-03', typeId: 'VT1', points: 1, source: '出勤異常轉入', status: '有效', note: '上午場 09:26 簽到', by: '系統' },
-      { id: 'VR02', volunteerId: 'V002', date: '2026-10-10', typeId: 'VT3', points: 2, source: '出勤異常轉入', status: '有效', note: '', by: '系統' },
-      { id: 'VR03', volunteerId: 'V007', date: '2026-10-11', typeId: 'VT2', points: 1, source: '出勤異常轉入', status: '已撤銷', note: '事後補請假核准，由地點管理者撤銷', by: '吳佩珊' },
+      { id: 'VR01', attendanceId: 'A003', volunteerId: 'V001', date: '2026-10-03', typeId: 'VT1', points: 1, source: '出勤異常轉入', status: '有效', note: '上午場 09:26 簽到', by: '系統' },
+      { id: 'VR02', attendanceId: 'A006', volunteerId: 'V002', date: '2026-10-10', typeId: 'VT3', points: 2, source: '出勤異常轉入', status: '有效', note: '', by: '系統' },
+      { id: 'VR03', attendanceId: 'A008', volunteerId: 'V007', date: '2026-10-11', typeId: 'VT2', points: 1, source: '出勤異常轉入', status: '已撤銷', note: '事後補請假核准，由地點管理者撤銷', by: '吳佩珊' },
       { id: 'VR04', volunteerId: 'V010', date: '2026-08-20', typeId: 'VT3', points: 2, source: '出勤異常轉入', status: '有效', note: '', by: '系統' },
       { id: 'VR05', volunteerId: 'V010', date: '2026-08-27', typeId: 'VT3', points: 2, source: '出勤異常轉入', status: '有效', note: '', by: '系統' },
       { id: 'VR06', volunteerId: 'V001', date: '2026-06-20', typeId: 'VT2', points: 1, source: '出勤異常轉入', status: '有效', note: '下午場 16:10 簽退', by: '系統' }
@@ -412,6 +412,11 @@
       Object.keys(SEED.params).forEach(function (k) { if (st.params[k] === undefined) { st.params[k] = clone(SEED.params[k]); } });
       /* 示範資料的記點補上失效日（依開立當時的保存期限），之後改保存期限才不會回頭改到它們 */
       st.violations.forEach(function (r) { if (!r.expires) { r.expires = HCV.pointExpiry(st, r); } });
+      /* 舊的暫存沒有「從哪一筆出勤開立」：示範資料那幾筆照示範資料補上 */
+      SEED.violations.forEach(function (sr) {
+        var r = HCV.byId(st.violations, sr.id);
+        if (r && r.attendanceId === undefined) { r.attendanceId = sr.attendanceId || null; }
+      });
       return st;
     },
     save: function (state) {
