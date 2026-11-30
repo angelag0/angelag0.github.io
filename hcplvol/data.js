@@ -215,14 +215,16 @@
        time＝'HH:MM–HH:MM'。報名與取消報名都到活動開始時間為止，開始後按鈕變「已開始」不能按；管理者在報名名單手動加入到活動結束前都可以；
        活動 QR 從活動當天 00:00 起受理、到活動結束時間失效（2026-11-10）。原型的「現在」＝HCV.nowStamp()。
        cancelled＝已取消（管理者按「取消活動」、填 cancelReason，通知已報名者；留在清單標「已取消」、不能再報名；活動開始後不能取消（2026-11-30）；不做實體刪除）。
-       AC05 示範今天已開始的活動、AC06 示範已取消的活動 */
+       後台狀態五種：尚未開始、進行中、尚未結算（已結束還沒結算）、已結算 N 人、已取消；出席登記到活動結束才能按。
+       AC05 示範今天已開始（進行中）的活動、AC06 示範已取消的活動、AC07 示範已結束尚未結算的活動 */
     activities: [
       { id: 'AC01', title: '新書整理與典藏實務工作坊', kind: '教育訓練', date: '2026-10-28', time: '09:00–12:00', hours: 3, locationId: 'L1', capacity: 15, enrolled: ['V002', 'V003', 'V004', 'V005', 'V006', 'V007', 'V008', 'V009', 'V011', 'X1', 'X2', 'X3', 'X4', 'X5', 'X6'], targetGroupIds: [] },
       { id: 'AC02', title: '文化局志工月例會（十一月）', kind: '計時數活動', date: '2026-11-04', time: '14:00–16:00', hours: 2, locationId: 'L5', capacity: 80, enrolled: ['V003', 'V007'], targetGroupIds: [] },
       { id: 'AC03', title: '說故事技巧進階研習', kind: '教育訓練', date: '2026-11-12', time: '13:30–16:30', hours: 3, locationId: 'L1', capacity: 30, enrolled: ['V004'], targetGroupIds: ['G4'] },
       { id: 'AC04', title: '竹塹藝術節展場支援', kind: '計時數活動', date: '2026-11-21', time: '09:00–17:00', hours: 8, locationId: 'L4', capacity: 12, enrolled: ['V001', 'V007', 'V008'], targetGroupIds: [] },
       { id: 'AC05', title: '新進志工職前訓練（十月梯次）', kind: '教育訓練', date: '2026-10-14', time: '08:30–11:30', hours: 3, locationId: 'L1', capacity: 20, enrolled: ['V006', 'V011'], targetGroupIds: [] },
-      { id: 'AC06', title: '志工聯誼茶會', kind: '計時數活動', date: '2026-11-07', time: '14:00–16:00', hours: 2, locationId: 'L5', capacity: 40, enrolled: ['V001', 'V003'], targetGroupIds: [], cancelled: true, cancelReason: '場地整修，改期另行公告', cancelledAt: '2026-10-13 10:00' }
+      { id: 'AC06', title: '志工聯誼茶會', kind: '計時數活動', date: '2026-11-07', time: '14:00–16:00', hours: 2, locationId: 'L5', capacity: 40, enrolled: ['V001', 'V003'], targetGroupIds: [], cancelled: true, cancelReason: '場地整修，改期另行公告', cancelledAt: '2026-10-13 10:00' },
+      { id: 'AC07', title: '文化局志工月例會（十月）', kind: '計時數活動', date: '2026-10-07', time: '14:00–16:00', hours: 2, locationId: 'L5', capacity: 80, enrolled: ['V003', 'V007', 'V008'], targetGroupIds: [] }
     ],
 
     /* 公告。tag：公告｜活動｜提醒。scope：全體或指定組別。
@@ -417,6 +419,8 @@
         var r = HCV.byId(st.violations, sr.id);
         if (r && r.attendanceId === undefined) { r.attendanceId = sr.attendanceId || null; }
       });
+      /* 舊的暫存缺後來加的示範活動（AC07）：補進去 */
+      SEED.activities.forEach(function (sa) { if (!HCV.byId(st.activities, sa.id)) { st.activities.push(clone(sa)); } });
       return st;
     },
     save: function (state) {

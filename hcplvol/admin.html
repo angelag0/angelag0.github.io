@@ -3178,17 +3178,23 @@ function actEnded(a) { return HCV.nowStamp() >= a.date + ' ' + actTimes(a).end; 
 PAGES.activities = function () {
   var rows = actScope().map(function (a) {
     var done = S.activityCheckins[a.id];
+    /* 狀態五種：尚未開始、進行中（開始到結束）、尚未結算（已結束、還沒結算）、已結算 N 人、已取消。
+       出席登記到活動結束才能按；取消活動只有尚未開始能按 */
+    var started = actStarted(a), ended = actEnded(a);
     var st = a.cancelled ? pill('已取消', 'bad') + (a.cancelReason ? '<div class="note">' + esc(a.cancelReason) + '</div>' : '')
-      : (done ? pill('已結算 ' + done.length + ' 人', 'ok') : pill('尚未結算', 'wait'));
+      : (done ? pill('已結算 ' + done.length + ' 人', 'ok') : (ended ? pill('尚未結算', 'wait') : pill(started ? '進行中' : '尚未開始', 'info')));
+    var why = [!ended ? '活動結束後才能登記出席' : '', started ? '活動已開始，不能取消' : ''].filter(function (x) { return !!x; }).join('；');
+    var nid = 'acWhy' + a.id;
     var btns = a.cancelled
       ? '<button class="btn btn--sm" data-act="actRoster" data-id="' + a.id + '">報名名單</button>'
       : '<button class="btn btn--sm" data-act="actEdit" data-id="' + a.id + '">編輯</button>' +
         '<button class="btn btn--sm" data-act="actRoster" data-id="' + a.id + '">報名名單</button>' +
         '<button class="btn btn--sm" data-act="actQr" data-id="' + a.id + '">活動 QR</button>' +
-        '<button class="btn btn--sm" data-act="actAttend" data-id="' + a.id + '">出席登記</button>' +
-        (actStarted(a) ? '<button class="btn btn--sm btn--danger" disabled aria-describedby="acNoCancel' + a.id + '">取消活動</button>' +
-                '<span class="note" id="acNoCancel' + a.id + '" style="align-self:center">活動已開始，不能取消</span>'
-              : '<button class="btn btn--sm btn--danger" data-act="actCancel" data-id="' + a.id + '">取消活動</button>');
+        (ended ? '<button class="btn btn--sm" data-act="actAttend" data-id="' + a.id + '">出席登記</button>'
+               : '<button class="btn btn--sm" disabled aria-describedby="' + nid + '">出席登記</button>') +
+        (started ? '<button class="btn btn--sm btn--danger" disabled aria-describedby="' + nid + '">取消活動</button>'
+                 : '<button class="btn btn--sm btn--danger" data-act="actCancel" data-id="' + a.id + '">取消活動</button>') +
+        (why ? '<span class="note" id="' + nid + '" style="align-self:center">' + why + '</span>' : '');
     return [
       '<b>' + esc(a.title) + '</b>' + (a.targetGroupIds.length ? '<br><span class="note">限 ' + esc(a.targetGroupIds.map(function (g) { return grp(g) ? grp(g).name : g; }).join('、')) + '</span>' : ''),
       pill(a.kind, a.kind === '教育訓練' ? 'tag' : 'ok'),
@@ -3204,7 +3210,7 @@ PAGES.activities = function () {
       { t: '報名／名額' }, { t: '時數去向' }, { t: '狀態' }, { t: '操作' }], rows, '目前沒有活動', '活動與教育訓練') +
     '<p class="hint" style="margin-top:12px">活動分兩類並獨立標示：<b>教育訓練</b>的受訓時數不併入服務時數、另外統計；' +
     '<b>計時數活動</b>（會議、導覽、支援）計入服務時數。每場活動有專屬的簽到 QR Code。<br>' +
-    '志工報名與取消報名都到活動開始時間為止；管理者在「報名名單」手動加入到活動結束前都可以。' +
+    '志工報名與取消報名都到活動開始時間為止；管理者在「報名名單」手動加入到活動結束前都可以；活動結束後才能按「出席登記」。' +
     '改活動的日期、時間或地點時，已報名的志工會收到班表異動通知信。不辦了請在活動開始前按「取消活動」：活動留在清單標「已取消」、不能再報名，並通知已報名的志工；活動開始後就不能取消；活動不提供刪除。</p>',
     '<button class="btn btn--pri" data-act="actNew">新增活動</button>');
 };
@@ -3374,6 +3380,7 @@ ACTIONS.actAttend = function (el) {
   var a = HCV.byId(S.activities, el.getAttribute('data-id'));
   /* 已結算過就帶上次勾的；還沒結算就帶有掃活動 QR Code 報到的人（志工端「活動報到」記下的到場） */
   if (a.cancelled) { infoBox('這場活動已取消', '<p>已取消的活動沒有出席登記。</p>'); return; }
+  if (!actEnded(a)) { infoBox('還不能登記出席', '<p>活動結束後才能登記出席（' + esc(a.date + ' ' + actTimes(a).end) + ' 結束）。</p>'); return; }
   var settled = S.activityCheckins[a.id];
   var done = settled || ((S.activityArrivals && S.activityArrivals[a.id]) || []);
   openDrawer('出席登記　' + a.title,
