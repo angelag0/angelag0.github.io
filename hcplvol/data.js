@@ -51,7 +51,7 @@
        status 為「審查中」的幾筆是還沒通過的申請（階段見 applyStage），不算志工、不出現在志工名冊，只在後台「新進志工審查」看得到。
        cardNo＝借閱證號：志工名冊的唯一鍵（新竹的借閱證號就是身分證字號，館方 2026-11-10），資料庫加密、只做完整比對。
        no＝志工編號：館方管理用的選填欄位，可以空白（V011 示範沒有編號）。
-       idLast4＝申請時填的身分證字號末四碼（前台查申請進度要用）。unitId 只是示範資料的主要大組，畫面上的大組一律由組別推得 */
+       前台查申請進度用借閱證號加聯絡電話末四碼（2026-12-01，申請表不另填身分證字號）。unitId 只是示範資料的主要大組，畫面上的大組一律由組別推得 */
     volunteers: [
       { id: 'V001', no: 'HC-0107', name: '王淑芬', unitId: 'U1', groupIds: ['G3', 'G4'], locationIds: ['L1'], status: '在職', joinYear: 2019, phone: '0933-100-001', email: 'shufen@example.com', cardNo: 'A00010701' },
       { id: 'V002', no: 'HC-0112', name: '陳志明', unitId: 'U1', groupIds: ['G3'], locationIds: ['L1'], status: '在職', joinYear: 2021, phone: '0933-100-002', email: 'chiming@example.com', cardNo: 'A00011202' },
@@ -65,11 +65,11 @@
       { id: 'V010', no: 'HC-0221', name: '徐文雄', unitId: 'U2', groupIds: ['G8'], locationIds: ['L5'], status: '停權', joinYear: 2014, phone: '0933-100-010', email: 'wenxiong@example.com', cardNo: 'A00022110', suspendFrom: '2026-09-01', suspendTo: '2026-12-31', suspendNote: '2026-09-01～2026-12-31　連續缺勤經聯繫未改善', suspendBy: '陳怡安' },
       { id: 'V011', no: '', name: '曾雅琪', unitId: 'U2', groupIds: ['G9'], locationIds: ['L6'], status: '在職', joinYear: 2023, phone: '0933-100-011', email: 'yaqi@example.com', cardNo: 'A00023011' },
       /* consentAt＝申請時勾選同意「個人資料蒐集告知事項」的時間（志工申請表必勾，申請紀錄保存這個時間） */
-      { id: 'V012', no: '', name: '蘇柏翰', unitId: 'U1', groupIds: ['G1'], locationIds: ['L1'], status: '審查中', joinYear: 2026, phone: '0933-100-012', email: 'bohan@example.com', cardNo: 'A00030112', idLast4: '0112', applyDate: '2026-10-08', applyStage: '待面試', consentAt: '2026-10-08 10:15' },
-      { id: 'V013', no: '', name: '葉佳穎', unitId: 'U2', groupIds: ['G7'], locationIds: ['L4'], status: '審查中', joinYear: 2026, phone: '0933-100-013', email: 'jiaying@example.com', cardNo: 'A00030213', idLast4: '0213', applyDate: '2026-10-11', applyStage: '資料審核中', consentAt: '2026-10-11 20:42' },
+      { id: 'V012', no: '', name: '蘇柏翰', unitId: 'U1', groupIds: ['G1'], locationIds: ['L1'], status: '審查中', joinYear: 2026, phone: '0933-100-012', email: 'bohan@example.com', cardNo: 'A00030112',applyDate: '2026-10-08', applyStage: '待面試', consentAt: '2026-10-08 10:15' },
+      { id: 'V013', no: '', name: '葉佳穎', unitId: 'U2', groupIds: ['G7'], locationIds: ['L4'], status: '審查中', joinYear: 2026, phone: '0933-100-013', email: 'jiaying@example.com', cardNo: 'A00030213',applyDate: '2026-10-11', applyStage: '資料審核中', consentAt: '2026-10-11 20:42' },
       { id: 'V014', no: 'HC-0098', name: '郭金水', unitId: 'U1', groupIds: ['G2'], locationIds: ['L1'], status: '離職', joinYear: 2012, phone: '0933-100-014', email: '', cardNo: 'A00009814' },
       /* 曾離職的人重新申請：通過後恢復原本那筆志工資料（HC-0098），不另建新的一筆 */
-      { id: 'V015', no: '', name: '郭金水', unitId: 'U1', groupIds: ['G2'], locationIds: ['L1'], status: '審查中', joinYear: 2026, phone: '0933-100-014', email: 'jinshui@example.com', cardNo: 'A00009814', idLast4: '9814', applyDate: '2026-10-12', applyStage: '待面試', consentAt: '2026-10-12 09:30' }
+      { id: 'V015', no: '', name: '郭金水', unitId: 'U1', groupIds: ['G2'], locationIds: ['L1'], status: '審查中', joinYear: 2026, phone: '0933-100-014', email: 'jinshui@example.com', cardNo: 'A00009814',applyDate: '2026-10-12', applyStage: '待面試', consentAt: '2026-10-12 09:30' }
     ],
 
     /* 服務時段（程式裡的鍵名沿用 slotTemplates／templateId）：跟著服務地點走（locationId），在後台「排班與時段管理」的「服務時段」分頁維護。
@@ -274,14 +274,13 @@
       pointReminderText: '您目前累計 {N} 點違規記點，請準時出勤，避免影響志工資格。',
       loginReaderTypes: ['P'],                 // 可登入的讀者類型（館藏查詢系統的讀者類型代碼）：預設只開一般讀者，館方日後可調（2026-11-10）
 
-      /* 個資遮罩（2026-11-11 改成參數）：五個欄位各一組。on＝清單上遮罩（志工名冊、志工總覽；關掉時那一欄清單上不遮、也沒有眼睛按鈕）；
+      /* 個資遮罩（2026-11-11 改成參數）：四個欄位各一組。on＝清單上遮罩（志工名冊、志工總覽；關掉時那一欄清單上不遮、也沒有眼睛按鈕）；
          head＝前面顯示幾碼、tail＝後面顯示幾碼，中間遮住的字一律用「*」（跟館藏查詢系統一致）。電子郵件只算 @ 前面那一段，@ 之後照顯示；
          電話的連字號這類分隔符號照留、不算碼數。操作紀錄不管 on 開或關，一律照碼數遮過才寫入（HCV.mask）。
          改了只影響之後的顯示與之後寫入的紀錄 */
       piiMask: {
         name:   { on: true, head: 1, tail: 1 },   // 王*芬；兩個字的名字遮第二個字：陳*
         cardNo: { on: true, head: 2, tail: 3 },   // A0****701
-        idNo:   { on: true, head: 2, tail: 3 },   // A1*****789
         phone:  { on: true, head: 4, tail: 3 },   // 0933-***-001
         email:  { on: true, head: 1, tail: 0 }    // s*****@example.com
       },
@@ -306,7 +305,7 @@
       privacyNotice: '新竹縣政府文化局依個人資料保護法第 8 條，於蒐集您的個人資料前告知下列事項：\n' +
         '一、蒐集機關：新竹縣政府文化局。\n' +
         '二、蒐集目的：志願服務管理。\n' +
-        '三、個人資料類別：姓名、借閱證號、身分證字號、聯絡電話、電子郵件。\n' +
+        '三、個人資料類別：姓名、借閱證號（即身分證字號）、聯絡電話、電子郵件。\n' +
         '四、利用期間、地區、對象與方式：志工服務期間及服務結束後，依志願服務法規定保存；僅於本平臺與新竹縣政府文化局志願服務業務範圍內使用；' +
         '志工服務時數依志願服務法規定提報衛生福利部（由文化局承辦人員上傳衛生福利部系統）。\n' +
         '五、您的權利：依個人資料保護法第 3 條，您可以向新竹縣政府文化局請求查詢或閱覽、製給複製本、補充或更正、停止蒐集處理或利用、刪除您的個人資料。\n' +
@@ -355,13 +354,12 @@
     ]
   };
 
-  var KEY = 'hcpl-volunteer-demo-v8';
+  var KEY = 'hcpl-volunteer-demo-v9';
 
-  /* 個資遮罩的五個欄位（系統參數 piiMask 的鍵）；sample＝系統參數頁「套用後的例子」用的示範值 */
+  /* 個資遮罩的四個欄位（系統參數 piiMask 的鍵）；sample＝系統參數頁「套用後的例子」用的示範值 */
   var PII_FIELDS = [
     { key: 'name', label: '姓名', sample: '王淑芬' },
     { key: 'cardNo', label: '借閱證號', sample: 'A00010701' },
-    { key: 'idNo', label: '身分證字號', sample: 'A123456789' },
     { key: 'phone', label: '聯絡電話', sample: '0933-100-001' },
     { key: 'email', label: '電子郵件', sample: 'shufen@example.com' }
   ];
@@ -600,7 +598,7 @@
       return m[field] || SEED.params.piiMask[field] || { on: true, head: 1, tail: 0 };
     },
     /* 照系統參數的碼數遮（不管清單上遮罩開或關）：操作紀錄、前台申請進度查詢一律用這支。
-       field＝name｜cardNo｜idNo｜phone｜email。例：HCV.mask(S, 'name', '王淑芬') → '王*芬' */
+       field＝name｜cardNo｜phone｜email。例：HCV.mask(S, 'name', '王淑芬') → '王*芬' */
     mask: function (state, field, value) {
       var r = HCV.maskRule(state, field);
       return maskWith(field, value, r.head, r.tail);
