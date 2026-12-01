@@ -148,7 +148,7 @@ body.lock{overflow:hidden;}
 .drawer__h{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:16px 20px;display:flex;align-items:center;gap:12px;}
 .drawer__h h2{font-size:17px;color:var(--brick);}
 .drawer__b{padding:18px 20px 28px;}
-.drawer__f{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:8px;flex-wrap:wrap;}
+.drawer__f{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 20px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
 .x{margin-left:auto;background:none;border:0;font-size:20px;color:var(--muted);line-height:1;padding:2px 6px;}
 
 .modalwrap{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:18px;}
@@ -1163,7 +1163,7 @@ ACTIONS.pwForgot = function () {
     '<p class="hint">輸入後台帳號的 Email，系統寄一封重設密碼信到這個信箱，點信中的連結設定新密碼。</p>' +
     '<div class="fld fld--wide" style="margin-top:10px"><label for="pwMail">Email</label>' +
     '<input type="email" id="pwMail" value="' + esc(acct.indexOf('@') > 0 ? acct : '') + '"></div>',
-    '<button class="btn btn--pri" data-act="pwSend">寄送重設信</button><button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button><button class="btn btn--pri" data-act="pwSend">寄送重設信</button>');
 };
 ACTIONS.pwSend = function () {
   var mail = val('#pwMail');
@@ -1454,7 +1454,7 @@ function openVolDrawer(id) {
       return esc(r.date + '　' + (ty ? ty.name : '') + '　' + r.points + ' 點') + '　' + statusPill(r.status);
     }).join('<br>') : '無') + '</dd></dl>';
 
-  var foot = '<button class="btn btn--pri" data-act="volSave" data-id="' + id + '">儲存</button>';
+  var foot = '';
   if (isSuper()) {
     if (v.status === '停權' || suspPlanned(v)) {
       foot += '<button class="btn btn--ok" data-act="volUnsuspend" data-id="' + id + '">解除停權</button>';
@@ -1467,6 +1467,7 @@ function openVolDrawer(id) {
   } else {
     foot += '<span class="note" style="align-self:center">停權與除名由文化局總管理者執行。</span>';
   }
+  foot += '<button class="btn btn--pri" data-act="volSave" data-id="' + id + '">儲存</button>';
   openDrawer(v.name + '　志工明細', body, foot);
 }
 ACTIONS.volSave = function (el) {
@@ -1625,8 +1626,8 @@ ACTIONS.volImport = function () {
     '<div class="sect">二、上傳檔案</div>' +
     '<div class="fld fld--wide"><input type="file"></div>' +
     '<div id="importResult"></div>',
-    '<button class="btn btn--pri" data-act="volImportRun">開始匯入</button>' +
-    '<button class="btn" data-act="closeDrawer">關閉</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button>' +
+    '<button class="btn btn--pri" data-act="volImportRun">開始匯入</button>');
 };
 ACTIONS.volImportRun = function () {
   var box = document.getElementById('importResult');
@@ -2059,12 +2060,12 @@ function tplForm(t) {
 ACTIONS.tplAdd = function (el) {
   var lid = el.getAttribute('data-id');
   openDrawer('新增服務時段　' + lname(lid), tplForm(TPL_NEW),
-    '<button class="btn btn--pri" data-act="tplSaveOne" data-loc="' + lid + '">建立</button><button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button><button class="btn btn--pri" data-act="tplSaveOne" data-loc="' + lid + '">建立</button>');
 };
 ACTIONS.tplEdit = function (el) {
   var t = tpl(el.getAttribute('data-id'));
   openDrawer('編輯服務時段：' + t.name, tplForm(t),
-    '<button class="btn btn--pri" data-act="tplSaveOne" data-id="' + t.id + '" data-loc="' + t.locationId + '">儲存</button><button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button><button class="btn btn--pri" data-act="tplSaveOne" data-id="' + t.id + '" data-loc="' + t.locationId + '">儲存</button>');
 };
 ACTIONS.tpTimes = function () {
   var s = val('#tpStart'), e = val('#tpEnd'), h = document.getElementById('tpHours');
@@ -2253,7 +2254,7 @@ ACTIONS.slotNew = function () {
     '<div class="sect">這一場的出勤規則與開放組別（帶入所選服務時段的值，可改）</div><div id="nsRule">' + nsRuleHtml(tps[0]) + '</div>' +
     '<p class="note" style="margin-top:10px">同一個服務地點同一天同一個服務時段只能有一個場次（現場 QR Code 以服務地點＋服務時段為單位）。選多天時，每一天各建一個草稿場次，遇到休館日或那天已有同一個服務時段的場次就略過。' +
     '自由報名：志工在志工端自己報名；管理者指派：志工看得到班表但不能自己報名，由管理者排人。長期固定的班用「批次匯入固定班」一次指派。</p>',
-    '<button class="btn btn--pri" data-act="slotCreate">建立場次</button><button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button><button class="btn btn--pri" data-act="slotCreate">建立場次</button>');
 };
 ACTIONS.nsTplPick = function (el) {
   var t = tpl(el.value), box = document.getElementById('nsRule');
@@ -2362,9 +2363,9 @@ function openSlotDrawer(id) {
     '<p class="note">' + (draft ? '這個場次還是草稿：指派的志工等發布時才收到排班完成通知信。' : '指派後系統寄排班完成通知信給該位志工。') +
     '移除已排班的志工或取消這個場次都要填原因，受影響的志工都會收到信。</p>';
   openDrawer('場次明細', body,
-    (draft ? '<button class="btn btn--pri" data-act="slotPublish" data-id="' + s.id + '">發布</button>' : '') +
+    '<button class="btn" data-act="closeDrawer">關閉</button>' +
     '<button class="btn btn--danger" data-act="slotCancel" data-id="' + s.id + '">取消這個場次</button>' +
-    '<button class="btn" data-act="closeDrawer">關閉</button>');
+    (draft ? '<button class="btn btn--pri" data-act="slotPublish" data-id="' + s.id + '">發布</button>' : ''));
 }
 function mailTo(name, subject, event) {
   var v = S.volunteers.filter(function (x) { return x.name === name; })[0];
@@ -2555,9 +2556,9 @@ function impBody(L) {
     '<span class="note" style="align-self:center">改好之後直接上傳這個檔。</span></div>' : '');
 }
 function impFoot() {
-  return (IMP ? '<button class="btn btn--pri" data-act="schImportOk">確認匯入</button><button class="btn" data-act="schImportRun">重新上傳並預覽</button>'
-              : '<button class="btn btn--pri" data-act="schImportRun">上傳並預覽</button>') +
-    '<button class="btn" data-act="closeDrawer">關閉</button>';
+  return '<button class="btn" data-act="closeDrawer">取消</button>' +
+    (IMP ? '<button class="btn" data-act="schImportRun">重新上傳並預覽</button><button class="btn btn--pri" data-act="schImportOk">確認匯入</button>'
+         : '<button class="btn btn--pri" data-act="schImportRun">上傳並預覽</button>');
 }
 ACTIONS.schImport = function () {
   var L = curLoc();
@@ -2801,9 +2802,9 @@ ACTIONS.attDetail = function (el) {
     }).join('') : '');
   var foot = isSuper()
     ? '<button class="btn btn--pri" data-act="attEdit" data-id="' + a.id + '">編修簽到退時間</button>'
-    : '<button class="btn" data-act="attEditApply" data-id="' + a.id + '">申請編修簽到退時間</button>' +
-      '<span class="note" style="align-self:center">簽到退時間僅文化局總管理者可修改。</span>';
-  openDrawer('出勤明細', body, foot + '<button class="btn" data-act="closeDrawer">關閉</button>');
+    : '<span class="note" style="align-self:center">簽到退時間僅文化局總管理者可修改。</span>' +
+      '<button class="btn" data-act="attEditApply" data-id="' + a.id + '">申請編修簽到退時間</button>';
+  openDrawer('出勤明細', body, '<button class="btn" data-act="closeDrawer">關閉</button>' + foot);
 };
 ACTIONS.attEdit = function (el) {
   var a = HCV.byId(S.attendance, el.getAttribute('data-id'));
@@ -2916,7 +2917,7 @@ ACTIONS.attAdd = function (el, mk) {
       '<div class="fld"><label for="adIn">' + reqMark() + '簽到時間</label><input type="time" id="adIn" value="' + esc(tm.cin) + '" aria-required="true" aria-describedby="adInErr">' + errHtml('adIn') + '</div>' +
       '<div class="fld"><label for="adOut">' + reqMark() + '簽退時間</label><input type="time" id="adOut" value="' + esc(tm.cout) + '" aria-required="true" aria-describedby="adOutErr">' + errHtml('adOut') + '</div></div>' +
     '<div class="fld fld--wide"><label for="adWhy">' + reqMark() + '補登原因</label><textarea id="adWhy" aria-required="true" aria-describedby="adWhyErr">' + esc(r ? '志工申請補登：' + r.reason : '') + '</textarea>' + errHtml('adWhy') + '</div>',
-    '<button class="btn btn--pri" data-act="attAddOk"' + (r ? ' data-mk="' + r.id + '"' : '') + '>' + (r ? '補登並通知志工' : '送出補登') + '</button><button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button><button class="btn btn--pri" data-act="attAddOk"' + (r ? ' data-mk="' + r.id + '"' : '') + '>' + (r ? '補登並通知志工' : '送出補登') + '</button>');
 };
 /* 換志工：重列這位志工出勤異常的班，時間清空等選班 */
 ACTIONS.adVolPick = function (hidden) {
@@ -3096,7 +3097,7 @@ function openViolationDrawer(fromAtt) {
     '<div class="fld fld--wide" style="margin-top:10px"><label>備註說明</label><textarea id="vwNote">' +
       esc(fromAtt ? (fromAtt.slotName + '　簽到 ' + (fromAtt.checkIn || '無') + '／簽退 ' + (fromAtt.checkOut || '無')) : '') + '</textarea></div>' +
     '<p class="hint" style="margin-top:12px">開立後立即生效、寄通知信給志工，志工端的累計點數同步增加。系統不會因此自動停權。</p>',
-    '<button class="btn btn--pri" data-act="vioCreate">開立記點</button><button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button><button class="btn btn--pri" data-act="vioCreate">開立記點</button>');
 }
 var vioFromAtt = null;
 ACTIONS.vioNew = function () { openViolationDrawer(null); };
@@ -3243,13 +3244,13 @@ ACTIONS.acKind = function (el) {
 };
 ACTIONS.actNew = function () {
   openDrawer('新增活動', actForm(null),
-    '<button class="btn btn--pri" data-act="actSave">建立活動</button><button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button><button class="btn btn--pri" data-act="actSave">建立活動</button>');
 };
 ACTIONS.actEdit = function (el) {
   var a = HCV.byId(S.activities, el.getAttribute('data-id'));
   openDrawer('編輯活動', actForm(a),
-    '<button class="btn btn--pri" data-act="actSave" data-id="' + a.id + '">儲存</button>' +
-    '<button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button>' +
+    '<button class="btn btn--pri" data-act="actSave" data-id="' + a.id + '">儲存</button>');
 };
 /* 編輯活動改了日期、時間或地點，而且有人報名：存檔前先確認，存檔後套用「班表異動」通知範本寄給已報名者（不另開範本） */
 ACTIONS.actSave = function (el) {
@@ -3344,8 +3345,8 @@ ACTIONS.actRoster = function (el) {
           a.cancelled ? '<span class="note">—</span>' : '<button class="btn btn--sm btn--danger" data-act="actDrop" data-id="' + a.id + '" data-v="' + v.id + '">移除</button>'];
       }), '尚無人報名', '報名名單') +
     '<div class="sect">手動加入報名者</div>' + addPart,
-    '<button class="btn" data-act="demo" data-msg="已匯出報名名單（Excel）">匯出名單</button>' +
-    '<button class="btn" data-act="closeDrawer">關閉</button>');
+    '<button class="btn" data-act="closeDrawer">關閉</button>' +
+    '<button class="btn" data-act="demo" data-msg="已匯出報名名單（Excel）">匯出名單</button>');
 };
 ACTIONS.actAdd = function (el) {
   var a = HCV.byId(S.activities, el.getAttribute('data-id'));
@@ -3373,8 +3374,8 @@ ACTIONS.actQr = function (el) {
     '<div style="text-align:center;margin:18px 0">' + qrBlock('ACT' + a.id, actEnded(a)) + '</div>' +
     '<p class="note" style="text-align:center">QR Code 內容只有這場活動的代碼，不含個人資料。<br>' +
       '受理時間：活動當天 00:00 起，到活動結束時間止（' + esc(a.date + ' 00:00～' + actTimes(a).end) + '）。</p>',
-    '<button class="btn" data-act="demo" data-msg="已送出列印">列印張貼用</button>' +
-    '<button class="btn" data-act="closeDrawer">關閉</button>');
+    '<button class="btn" data-act="closeDrawer">關閉</button>' +
+    '<button class="btn" data-act="demo" data-msg="已送出列印">列印張貼用</button>');
 };
 ACTIONS.actAttend = function (el) {
   var a = HCV.byId(S.activities, el.getAttribute('data-id'));
@@ -3394,8 +3395,8 @@ ACTIONS.actAttend = function (el) {
         esc(v.name + '　' + HCV.groupNames(S, v)) + '</label>';
     }).join('') +
     '<p class="note">活動時數 ' + h2(a.hours) + ' 小時。</p>',
-    '<button class="btn btn--pri" data-act="actSettle" data-id="' + a.id + '">儲存並結算時數</button>' +
-    '<button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button>' +
+    '<button class="btn btn--pri" data-act="actSettle" data-id="' + a.id + '">儲存並結算時數</button>');
 };
 /* 結算：可以再按，以最新勾選覆蓋、重算（先扣回上次結算發的時數，再依這次勾選發）；上次結算用的時數與類型記在 activitySettled */
 ACTIONS.actSettle = function (el) {
@@ -3988,7 +3989,7 @@ ACTIONS.subAssign = function (el) {
     '<p class="hint" style="margin-top:12px">只列出代班範圍內（' + scopeTxt + '）且當天沒有排班的在職志工；代班範圍可在「館別與系統參數」調整。指定即成立，班表更新並寄信通知雙方與這個地點的管理者。</p>' +
     '<div class="fld fld--wide"><label>代班人</label>' +
       (cand.length ? volPick('sbTo', cand, { hint: '符合條件的共 ' + cand.length + ' 位' }) : '<p class="note">當天沒有可指定的志工</p>') + '</div>',
-    '<button class="btn btn--pri" data-act="subAssignOk" data-id="' + sb.id + '">指定並通知</button><button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button><button class="btn btn--pri" data-act="subAssignOk" data-id="' + sb.id + '">指定並通知</button>');
 };
 ACTIONS.subAssignOk = function (el) {
   var sb = HCV.byId(S.substitutions, el.getAttribute('data-id'));
@@ -4936,8 +4937,8 @@ ACTIONS.locEdit = function (el) {
     '<p class="hint" style="margin-top:12px">館內電腦簽到依 IP 範圍判定是哪個地點，未填的地點不提供館內電腦簽到；多個地點共用同一個網路時，依志工當下的排班判定。' +
     '勾選「現場 QR 簽到也限館內網路」後，手機掃碼也要連上這些 IP 才受理（預設不勾，因為多數志工用行動網路掃碼）；沒連上的志工會看到提示，填了館內 Wi-Fi 名稱就一併告訴他要連哪一個。' +
     '排班方式為「管理者指派」時，志工看得到班表但不能自己報名；長期固定的班用排班頁的「批次匯入固定班」一次指派。</p>',
-    '<button class="btn btn--pri" data-act="locSaveOne"' + (id ? ' data-id="' + id + '"' : '') + '>' + (id ? '儲存' : '建立') + '</button>' +
-    '<button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button>' +
+    '<button class="btn btn--pri" data-act="locSaveOne"' + (id ? ' data-id="' + id + '"' : '') + '>' + (id ? '儲存' : '建立') + '</button>');
 };
 /* 館內網路 IP（C010）：IPv4 與 IPv6 都接受，可填單一 IP 或網段（CIDR）；欄位長度照 IPv6 網段（最長 43 字），整欄不設上限 */
 function ipOk(s) {
@@ -5444,7 +5445,7 @@ ACTIONS.holNew = function () {
     '<div class="fld" style="margin-top:10px"><label>休館前幾天通知已排班志工</label>' +
       '<input type="number" id="hlNotify" value="7" min="0"></div>' +
     '<p class="hint" style="margin-top:12px">因休館被取消的班次不列為缺勤，也不算請假。</p>',
-    '<button class="btn btn--pri" data-act="holCreate">建立</button><button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button><button class="btn btn--pri" data-act="holCreate">建立</button>');
 };
 ACTIONS.holMode = function (el) {
   ['單日', '區間', '每週固定'].forEach(function (m, i) {
@@ -5698,13 +5699,13 @@ function anForm(n) {
 }
 ACTIONS.anNew = function () {
   openDrawer('新增公告', anForm(null),
-    '<button class="btn btn--pri" data-act="anSave">發布</button><button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button><button class="btn btn--pri" data-act="anSave">發布</button>');
 };
 ACTIONS.anEdit = function (el) {
   var n = HCV.byId(S.announcements, el.getAttribute('data-id'));
   openDrawer('編輯公告', anForm(n),
-    '<button class="btn btn--pri" data-act="anSave" data-id="' + n.id + '">儲存</button>' +
-    '<button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button>' +
+    '<button class="btn btn--pri" data-act="anSave" data-id="' + n.id + '">儲存</button>');
 };
 ACTIONS.anSave = function (el) {
   var id = el.getAttribute('data-id');
@@ -5896,8 +5897,8 @@ ACTIONS.ntFailed = function (el) {
   if (rs.length && !left.length) {
     foot = '<span class="note" style="align-self:center">寄不到的人都已經重發寄達</span>';
   } else if (left.length && !sendable.length) {
-    foot = '<button class="btn btn--pri" disabled aria-describedby="ntWhy">重發</button>' +
-      '<span class="note" id="ntWhy" style="align-self:center">請先到志工管理修改資料</span>';
+    foot = '<span class="note" id="ntWhy" style="align-self:center">請先到志工管理修改資料</span>' +
+      '<button class="btn btn--pri" disabled aria-describedby="ntWhy">重發</button>';
   } else if (left.length) {
     foot = '<button class="btn btn--pri" data-act="ntResend" data-id="' + m.id + '">重發</button>';
   }
@@ -5911,7 +5912,7 @@ ACTIONS.ntFailed = function (el) {
     (rs.length ? tableAll([{ t: '姓名' }, { t: '原因' }, { t: '狀態' }], rs.map(function (r) {
       return [esc(r.name), esc(r.reason), r.done ? pill('重發後已寄達', 'ok') : pill('寄不到', 'bad')];
     }), '', '寄送失敗的收件人') : '<p class="note">沒有留存個別失敗名單</p>'),
-    foot + '<button class="btn" data-act="closeDrawer">關閉</button>');
+    '<button class="btn" data-act="closeDrawer">關閉</button>' + foot);
 };
 /* 重發：只寄給這一筆裡還沒寄到的人，結果寫回原本這一筆（不新增紀錄）；發送時間、對象、主旨不變，
    結果照每位收件人的狀態重算；歷程記在這一筆（m.resends），不另寫操作紀錄 */
@@ -6093,13 +6094,13 @@ ACTIONS.adRole = function (el) {
 };
 ACTIONS.adNew = function () {
   openDrawer('新增後台帳號', adForm(null),
-    '<button class="btn btn--pri" data-act="adSave">建立帳號</button><button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button><button class="btn btn--pri" data-act="adSave">建立帳號</button>');
 };
 ACTIONS.adEdit = function (el) {
   var a = HCV.byId(S.admins, el.getAttribute('data-id'));
   openDrawer('編輯帳號：' + a.name, adForm(a),
-    '<button class="btn btn--pri" data-act="adSave" data-id="' + a.id + '">儲存</button>' +
-    '<button class="btn" data-act="closeDrawer">取消</button>');
+    '<button class="btn" data-act="closeDrawer">取消</button>' +
+    '<button class="btn btn--pri" data-act="adSave" data-id="' + a.id + '">儲存</button>');
 };
 ACTIONS.adSave = function (el) {
   var id = el.getAttribute('data-id');

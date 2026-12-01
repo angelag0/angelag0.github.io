@@ -308,6 +308,8 @@ button.linkish{border:0;padding:0;font:inherit;font-weight:700}
 .pop-dl > div{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)}
 .pop-dl dt{flex:0 0 106px;font-weight:800;color:#5a544e}
 .pop-dl dd{flex:1;font-weight:700}
+/* 彈窗的按鈕列：整排靠右，取消／關閉在最左、主要按鈕在最右（DOM 順序＝畫面順序，Tab 順序一致）；手機寬度改上下排、主要按鈕在最上 */
+.pop-box .btn-row{justify-content:flex-end}
 
 /* ===== 活動卡片 ===== */
 .act-card{display:flex;flex-direction:column;gap:14px}
@@ -420,6 +422,7 @@ button.linkish{border:0;padding:0;font:inherit;font-weight:700}
   .deco.b{padding-left:50px}
   .btn{width:100%}
   .btn-row .btn{width:100%}
+  .pop-box .btn-row{flex-direction:column-reverse}
   .foot-in{padding:32px 16px 24px}
   .badges{margin-left:0}
   .stat .big{font-size:2.4rem}
@@ -455,6 +458,7 @@ html.sim-phone .deco .l{flex-basis:90px}
 html.sim-phone .deco.b{padding-left:50px}
 html.sim-phone .btn{width:100%}
 html.sim-phone .btn-row .btn{width:100%}
+html.sim-phone .pop-box .btn-row{flex-direction:column-reverse}
 html.sim-phone .foot-in{padding:32px 16px 24px}
 html.sim-phone .badges{margin-left:0}
 html.sim-phone .stat .big{font-size:2.4rem}
@@ -981,7 +985,7 @@ PAGES.home = function(q){
       '<div class="card-h">立即登入</div>'+
       '<div style="color:var(--brick);font-weight:800;margin-top:16px;border-left:4px solid var(--brick);padding-left:12px">志工服務管理平臺登入</div>'+
       '<div class="field"><label for="lgId"><span class="req">*</span>帳號</label>'+
-        '<input class="inp" id="lgId" type="text" autocomplete="username" placeholder="請輸入身分證字號" value="'+esc(LOGIN.id)+'"'+(LOGIN.msg ? ' aria-describedby="lgMsg"' : '')+'></div>'+
+        '<input class="inp" id="lgId" type="text" autocomplete="username" placeholder="請輸入借閱證號或身分證字號" value="'+esc(LOGIN.id)+'"'+(LOGIN.msg ? ' aria-describedby="lgMsg"' : '')+'></div>'+
       '<div class="field"><label for="lgPw"><span class="req">*</span>密碼</label>'+
         '<div class="pw-box"><input class="inp" id="lgPw" type="password" autocomplete="current-password" placeholder="請輸入密碼">'+
           '<button type="button" class="ic-btn pw-eye" data-act="pw-toggle" aria-label="顯示密碼" title="顯示密碼">'+IC.eye+'</button></div></div>'+
@@ -996,7 +1000,7 @@ PAGES.home = function(q){
           '</div></div>'+
         '<div style="margin-top:8px"><a class="linkish" href="https://webpac.hchcc.gov.tw" target="_blank" rel="noopener" title="前往新竹縣公共圖書館館藏查詢系統辦理（另開新視窗）">忘記密碼</a></div></div>'+
       '<ul class="login-rules">'+
-        '<li>帳號請輸入身分證字號</li>'+
+        '<li>帳號請輸入借閱證號或身分證字號</li>'+
         '<li>密碼請輸入館藏查詢系統的自訂密碼（本平臺不另設密碼），預設密碼不得用於本平臺</li>'+
         '<li>若連續登入失敗 '+esc(S.params.volunteerLockFails)+' 次，將鎖定 '+esc(S.params.volunteerLockMinutes)+' 分鐘無法登入</li>'+
         '<li>登入後須具志工資格才能使用；查無資格請洽所屬服務地點承辦人</li>'+
@@ -1158,7 +1162,7 @@ PAGES.apply = function(){
         '<div class="card" style="margin-top:24px"><div class="card-h">申請資格</div>'+
           '<ul class="login-rules" style="margin-top:14px">'+
             '<li>須持有本縣公共圖書館個人借閱證</li>'+
-            '<li>審核通過後，帳號輸入身分證字號、密碼用館藏查詢系統的密碼，即可登入本平臺</li>'+
+            '<li>審核通過後，帳號輸入借閱證號或身分證字號、密碼用館藏查詢系統的密碼，即可登入本平臺</li>'+
             '<li>一人可同時申請多個組別</li>'+
           '</ul></div>'+
       '</div>'+
@@ -1571,15 +1575,18 @@ function slotPop(){
   if(!s){ return ''; }
   var t = tpl(s.templateId), st = slotState(s);
   var row = function(k,v){ return '<div><dt>'+esc(k)+'</dt><dd>'+v+'</dd></div>'; };
-  var act;
+  var act, actBtn = '';
   if(st.assign){ act = '<div class="inline-note">本地點的班表由管理者排定，無法自行報名或取消。</div>'; }
   else if(st.past){ act = '<div class="inline-note">這個時段已經過了。</div>'; }
   else if(st.waiting){ act = '<div class="inline-note">已送出報名，等待服務地點管理者核可。</div>'; }
   else if(st.mine){
-    act = st.canCancel ?
-      '<div class="btn-row"><button class="btn btn-primary" data-act="slot-cancel" data-id="'+esc(s.id)+'">取消報名</button></div>' :
-      '<div class="inline-note">距離服務日不到 '+S.params.cancelDeadlineDays+' 天，不能自行取消，請改用「請假／代班」提出申請。</div>'+
-      '<div class="btn-row"><button class="btn btn-primary" data-act="nav" data-to="#/leave?slot='+esc(s.id)+'">前往請假</button></div>';
+    if(st.canCancel){
+      act = '';
+      actBtn = '<button class="btn btn-primary" data-act="slot-cancel" data-id="'+esc(s.id)+'">取消報名</button>';
+    } else {
+      act = '<div class="inline-note">距離服務日不到 '+S.params.cancelDeadlineDays+' 天，不能自行取消，請改用「請假／代班」提出申請。</div>';
+      actBtn = '<button class="btn btn-primary" data-act="nav" data-to="#/leave?slot='+esc(s.id)+'">前往請假</button>';
+    }
   }
   else {
     var why = blockReason(st, s);
@@ -1588,7 +1595,7 @@ function slotPop(){
       '本月已達上限':'本月在這個服務地點已報名 '+byId(S.locations,s.locationId).monthlyMaxSlots+' 個時段，已達上限。',
       '同時段已有班':'您在同一時段已有其他服務地點的班。', '名額已滿':'這個時段已經額滿（含等待核可的報名）。' };
     if(why){ act = '<div class="inline-note">'+esc(POPMSG[why] || ('這個時段'+why+'，只開放給該組別的志工報名。'))+'</div>'; }
-    else { act = '<div class="btn-row"><button class="btn btn-primary" data-act="slot-join" data-id="'+esc(s.id)+'">確認報名</button></div>'; }
+    else { act = ''; actBtn = '<button class="btn btn-primary" data-act="slot-join" data-id="'+esc(s.id)+'">確認報名</button>'; }
   }
 
   return '<div class="pop"><div class="pop-box">'+
@@ -1603,7 +1610,7 @@ function slotPop(){
       row('簽到時間', ruleText(HCV.rule(S, s)))+
     '</dl>'+
     act +
-    '<div class="btn-row"><button class="btn btn-ghost btn-block" data-act="pop-close">關閉</button></div>'+
+    '<div class="btn-row"><button class="btn btn-ghost" data-act="pop-close">關閉</button>'+actBtn+'</div>'+
   '</div></div>';
 }
 
@@ -1858,8 +1865,8 @@ function earlyConfirm(go){
   ov.className = 'pop';
   ov.innerHTML = '<div class="pop-box"><div class="pop-title">確認簽退</div>'+
     '<p style="margin-top:14px">現在簽退會記為早退，確定要簽退嗎？</p>'+
-    '<div class="btn-row"><button class="btn btn-primary" id="ecYes">確定簽退</button>'+
-    '<button class="btn btn-ghost" id="ecNo">取消</button></div></div>';
+    '<div class="btn-row"><button class="btn btn-ghost" id="ecNo">取消</button>'+
+    '<button class="btn btn-primary" id="ecYes">確定簽退</button></div></div>';
   document.body.appendChild(ov);
   document.getElementById('ecYes').onclick = function(){ document.body.removeChild(ov); go(); };
   document.getElementById('ecNo').onclick = function(){ document.body.removeChild(ov); };
@@ -2763,8 +2770,8 @@ function confirmPop(opt){
   ov.innerHTML = '<div class="pop-box" role="dialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfText">'+
     '<h2 class="pop-title" id="cfTitle">'+esc(opt.title)+'</h2>'+
     '<p id="cfText" style="margin-top:14px">'+esc(opt.text)+'</p>'+
-    '<div class="btn-row"><button type="button" class="btn btn-primary" id="cfYes">'+esc(opt.ok)+'</button>'+
-    '<button type="button" class="btn btn-ghost" id="cfNo">取消</button></div></div>';
+    '<div class="btn-row"><button type="button" class="btn btn-ghost" id="cfNo">取消</button>'+
+    '<button type="button" class="btn btn-primary" id="cfYes">'+esc(opt.ok)+'</button></div></div>';
   document.body.appendChild(ov);
   function close(back){
     document.removeEventListener('keydown', onKey, true);
