@@ -1111,18 +1111,17 @@ PAGES.apply = function(){
 
   var form = applyState.done ?
     ('<div class="ok-box">申請已送出，申請編號 '+esc(applyState.no)+'。<br>'+
-     '後續審核進度將以 Email 通知，您也可以在右邊以借閱證號與身分證字號末四碼查詢。</div>'+
+     '後續審核進度將以 Email 通知，您也可以在右邊以借閱證號與聯絡電話末四碼查詢。</div>'+
      '<div class="btn-row"><button class="btn btn-ghost" data-act="apply-again">再填一份</button></div>') :
     (reqNote()+
      '<div class="field-row">'+
       apField('apName', '姓名', '請輸入姓名')+
-      apField('apCard', '借閱證號', '例如 A00030112')+
+      apField('apCard', '借閱證號（身分證字號）', '例如 A123456789')+
      '</div>'+
      '<div class="field-row">'+
-      apField('apIdNo', '身分證字號', '請輸入身分證字號')+
       apField('apPhone', '聯絡電話', '請輸入聯絡電話')+
+      apField('apMail', '電子郵件', '通知信會寄到這個信箱')+
      '</div>'+
-     apField('apMail', '電子郵件', '通知信會寄到這個信箱')+
      '<div class="field"><label for="apLoc"><span class="req">*</span>申請服務地點</label><select class="inp" id="apLoc" aria-required="true">'+locs+'</select></div>'+
      '<fieldset class="field fs" id="apGroups" aria-describedby="apGroupsErr"><legend><span class="req">*</span>申請組別（可複選）</legend><div>'+groups+'</div><div id="apGroupsErr"></div></fieldset>'+
      '<fieldset class="field fs"><legend>可服務時段</legend><div>'+week+'</div></fieldset>'+
@@ -1149,8 +1148,8 @@ PAGES.apply = function(){
       '<div class="card"><div class="card-h">志工申請表</div>'+form+'</div>'+
       '<div>'+
         '<div class="card"><div class="card-h">申請進度查詢</div>'+
-          '<div class="field"><label>借閱證號</label><input class="inp" id="qCard" type="text" placeholder="例如 A00030112"></div>'+
-          '<div class="field"><label>身分證字號末四碼</label><input class="inp" id="qLast4" type="text" maxlength="4" placeholder="例如 0112"></div>'+
+          '<div class="field"><label>借閱證號（身分證字號）</label><input class="inp" id="qCard" type="text" placeholder="例如 A123456789"></div>'+
+          '<div class="field"><label>聯絡電話末四碼</label><input class="inp" id="qLast4" type="text" maxlength="4" placeholder="例如 5678"></div>'+
           '<div class="btn-row"><button class="btn btn-primary btn-block" data-act="apply-query">查詢進度</button></div>'+
           (applyState.queryMsg ? '<div class="hint strong" style="margin-top:16px">'+applyState.queryMsg+'</div>' : '')+
           qBox+
@@ -1174,7 +1173,6 @@ ACTS['apply-send'] = function(){
   var errs = [
     ['apName', v('apName') ? '' : '請輸入姓名。'],
     ['apCard', v('apCard') ? '' : '請輸入借閱證號。'],
-    ['apIdNo', v('apIdNo') ? '' : '請輸入身分證字號。'],
     ['apPhone', v('apPhone') ? '' : '請輸入聯絡電話。'],
     ['apMail', !mail ? '請輸入電子郵件，審核進度的通知信會寄到這個信箱。' : (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) ? '' : '電子郵件格式不正確，請檢查 @ 前後有沒有打錯。')],
     ['apGroups', picked.length ? '' : '請至少勾選一個申請組別。'],
@@ -1203,12 +1201,12 @@ ACTS['apply-send'] = function(){
     return;
   }
   /* 送出：建立一筆申請（審查中、資料審核中），保存同意個資告知的時間；後台「新進志工審查」看得到 */
-  var locId = v('apLoc'), loc = byId(S.locations, locId), idNo = v('apIdNo').toUpperCase();
+  var locId = v('apLoc'), loc = byId(S.locations, locId);
   var n = 0;
   S.volunteers.forEach(function(x){ var m = /^V(\d+)$/.exec(x.id); if(m){ n = Math.max(n, Number(m[1])); } });
   S.volunteers.push({ id: 'V' + (n + 1 < 100 ? ('00' + (n + 1)).slice(-3) : (n + 1)), no: '', name: v('apName'),
     unitId: loc ? loc.unitId : 'U1', groupIds: picked, locationIds: locId ? [locId] : [], status: '審查中',
-    joinYear: Number(HCV.TODAY.slice(0, 4)), phone: v('apPhone'), email: mail, cardNo: card, idLast4: idNo.slice(-4),
+    joinYear: Number(HCV.TODAY.slice(0, 4)), phone: v('apPhone'), email: mail, cardNo: card,
     applyDate: HCV.TODAY, applyStage: '資料審核中', consentAt: HCV.nowStamp() });
   save();
   applyState.done = true;
@@ -1246,18 +1244,18 @@ ACTS['apply-query'] = function(){
   var l4 = (document.getElementById('qLast4').value || '').trim();
   if(!v || !l4){
     applyState.stage = '';
-    applyState.queryMsg = '請輸入借閱證號與身分證字號末四碼。';
+    applyState.queryMsg = '請輸入借閱證號與聯絡電話末四碼。';
     render(); return;
   }
   /* 兩欄都對得上才顯示；對不上一律同一句，不說是哪一欄錯，避免被拿來探測別人有沒有申請過 */
   var hit = null;
-  S.volunteers.forEach(function(x){ if(String(x.cardNo).toUpperCase() === v && x.status === '審查中' && x.idLast4 === l4){ hit = x; } });
+  S.volunteers.forEach(function(x){ if(String(x.cardNo).toUpperCase() === v && x.status === '審查中' && String(x.phone || '').replace(/\D/g, '').slice(-4) === l4){ hit = x; } });
   if(hit){
     applyState.stage = hit.applyStage;
     applyState.queryMsg = esc(HCV.mask(S, 'name', hit.name)) + '，您於 ' + esc(hit.applyDate) + ' 提出的申請，目前狀態為「' + esc(hit.applyStage) + '」。';
   } else {
     applyState.stage = '';
-    applyState.queryMsg = '查無申請紀錄，請確認借閱證號與身分證字號末四碼是否正確。';
+    applyState.queryMsg = '查無申請紀錄，請確認借閱證號與聯絡電話末四碼是否正確。';
   }
   render();
 };
@@ -3356,7 +3354,7 @@ PAGES.violations = function(){
 var profMsg = '';
 PAGES.profile = function(){
   var m = me();
-  return head('個人資料','姓名與證號由圖書館系統帶入；可自行維護聯絡方式') +
+  return head('個人資料','可自行維護聯絡方式') +
   '<div class="wrap"><div class="grid g2">'+
     '<div class="card"><div class="card-h">基本資料</div>'+
       '<div class="field"><label for="pfName">姓名</label><input class="inp" id="pfName" type="text" value="'+esc(m.name)+'" readonly></div>'+
