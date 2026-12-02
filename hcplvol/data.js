@@ -20,12 +20,12 @@
     /* 服務地點：排班、簽到、報表統計的單位。以下每個欄位都是「地點層級」可自行調整的設定（在後台「館別與系統參數」逐列編輯）。
        管理者不存在這裡：由「帳號與權限」裡地點管理者的授權服務地點推得（HCV.managersOf），兩邊改一邊另一邊跟著變；可以先建地點、之後再補管理者。
        scheduleMode＝新增場次時預設帶入的排班方式（自由報名｜管理者指派），各場次可再改；monthlyMaxSlots＝每位志工在這個地點單月最多排幾個時段。
-       ipRanges＝館內網路 IP 範圍（館內電腦帳密簽到依此判定地點；示範值用文件專用的保留位址）；
+       ipRanges＝館內網路 IP 範圍（館內電腦帳密簽到與前台館內簽到站都依此判定地點；沒填的地點沒有館內簽到站；示範值用文件專用的保留位址：演藝廳與縣史館同一棟、共用一段網路，2026-12-02）；
        qrLanOnly＝現場 QR 簽到是否也限館內網路（預設不限）；wifiName＝館內 Wi-Fi 名稱、wifiNote＝連線補充（都選填，限館內網路時印在 QR 下方、顯示在志工的提示上）。地點不能刪除（志工、班表、出勤都參照它），只能停用（disabled） */
     locations: [
       { id: 'L1', unitId: 'U1', name: '總圖書館', reportColumn: '圖書館', scheduleMode: '自由報名', needApproval: false, checkinCap: true, monthlyDeadlineDay: 25, monthlyMaxSlots: 12, ipRanges: ['203.0.113.0/24'], qrLanOnly: false, wifiName: 'HCPL-Free', wifiNote: '密碼請洽一樓服務台' },
-      { id: 'L2', unitId: 'U2', name: '演藝廳', reportColumn: '演藝廳', scheduleMode: '管理者指派', needApproval: false, checkinCap: true, monthlyDeadlineDay: 20, monthlyMaxSlots: 8, ipRanges: [], qrLanOnly: false },
-      { id: 'L3', unitId: 'U2', name: '縣史館', reportColumn: '縣史館', scheduleMode: '自由報名', needApproval: true, checkinCap: false, monthlyDeadlineDay: 25, monthlyMaxSlots: 10, ipRanges: [], qrLanOnly: false },
+      { id: 'L2', unitId: 'U2', name: '演藝廳', reportColumn: '演藝廳', scheduleMode: '管理者指派', needApproval: false, checkinCap: true, monthlyDeadlineDay: 20, monthlyMaxSlots: 8, ipRanges: ['192.0.2.0/24'], qrLanOnly: false },
+      { id: 'L3', unitId: 'U2', name: '縣史館', reportColumn: '縣史館', scheduleMode: '自由報名', needApproval: true, checkinCap: false, monthlyDeadlineDay: 25, monthlyMaxSlots: 10, ipRanges: ['192.0.2.0/24'], qrLanOnly: false },
       { id: 'L4', unitId: 'U2', name: '美術館', reportColumn: '美術館', scheduleMode: '自由報名', needApproval: false, checkinCap: true, monthlyDeadlineDay: 25, monthlyMaxSlots: 10, ipRanges: ['198.51.100.16/28'], qrLanOnly: false },
       { id: 'L5', unitId: 'U2', name: '文化局總服務台', reportColumn: '服務台', scheduleMode: '管理者指派', needApproval: false, checkinCap: true, monthlyDeadlineDay: 20, monthlyMaxSlots: 10, ipRanges: [], qrLanOnly: false },
       { id: 'L6', unitId: 'U2', name: '兒少館', reportColumn: '', scheduleMode: '自由報名', needApproval: false, checkinCap: true, monthlyDeadlineDay: 25, monthlyMaxSlots: 10, ipRanges: [], qrLanOnly: false }
@@ -227,25 +227,31 @@
       { id: 'AC07', title: '文化局志工月例會（十月）', kind: '計時數活動', date: '2026-10-07', time: '14:00–16:00', hours: 2, locationId: 'L5', capacity: 80, enrolled: ['V003', 'V007', 'V008'], targetGroupIds: [] }
     ],
 
-    /* 公告。tag：公告｜活動｜提醒。scope：全體或指定組別。
+    /* 公告。tag：公告｜活動｜提醒。發布對象兩欄（2026-12-02）：locScope＝服務地點（'全部' 或地點 id）、groupScope＝組別（'全部'、'U:大組 id' 整個大組、或組別 id）。
+       志工看得到＝服務地點是全部或自己的服務地點之一，且組別是全部、自己組別所在的大組、或自己的組別之一（HCV.annVisibleTo）；未登入只看得到兩欄都是全部的。by＝發布者。
        image＝這則公告的圖片（選填，{ name, src }；沒上傳的是 null，首頁輪播與公告內頁改用系統預設圖）。首頁最上方的主視覺橫幅是固定圖檔，與公告無關（2026-11-10） */
     announcements: [
-      { id: 'N01', date: '2026-10-12', tag: '公告', title: '115 年度各組別服務時數門檻已公告', body: '本年度服務時數門檻依組別設定（一般組別為 144 小時），統計期間為 115 年 1 月 1 日至 12 月 31 日；您適用的門檻請至「服務時數」查看。受訓時數另行統計，不併入服務時數。', scope: '全體', pinned: true,
+      { id: 'N01', date: '2026-10-12', tag: '公告', title: '115 年度各組別服務時數門檻已公告', body: '本年度服務時數門檻依組別設定（一般組別為 144 小時），統計期間為 115 年 1 月 1 日至 12 月 31 日；您適用的門檻請至「服務時數」查看。受訓時數另行統計，不併入服務時數。', locScope: '全部', groupScope: '全部', pinned: true,
         attachments: [{ name: '115年度各組別服務時數門檻.pdf', size: '182 KB' }] },
-      { id: 'N02', date: '2026-10-08', tag: '活動', title: '竹塹藝術節展場支援開始招募志工', body: '11 月 21 日於美術館辦理，需展場引導志工 12 名，歡迎至「活動報名」登記。', scope: '全體', pinned: false,
+      { id: 'N02', date: '2026-10-08', tag: '活動', title: '竹塹藝術節展場支援開始招募志工', body: '11 月 21 日於美術館辦理，需展場引導志工 12 名，歡迎至「活動報名」登記。', locScope: '全部', groupScope: '全部', pinned: false,
         image: { name: '美術館展場.svg', src: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360'><rect width='640' height='360' fill='%23f3e6e1'/><rect x='60' y='70' width='160' height='200' rx='6' fill='%23fff' stroke='%23c9a99c' stroke-width='6'/><rect x='250' y='50' width='180' height='240' rx='6' fill='%23fff' stroke='%23c9a99c' stroke-width='6'/><rect x='460' y='90' width='120' height='160' rx='6' fill='%23fff' stroke='%23c9a99c' stroke-width='6'/><circle cx='140' cy='150' r='34' fill='%23e8b4a6'/><path d='M270 270 L330 170 L380 240 L410 210 L410 270Z' fill='%2397b8a8'/><rect x='480' y='120' width='80' height='100' fill='%23d9c27a'/><rect y='315' width='640' height='45' fill='%23e5d3cb'/></svg>" },
         attachments: [{ name: '展場引導志工招募說明.pdf', size: '246 KB' }, { name: '美術館展場平面圖.jpg', size: '1.2 MB' }] },
-      { id: 'N03', date: '2026-10-01', tag: '提醒', title: '到班請記得簽到與簽退；忘記時請洽服務地點管理者補登', body: '簽到退可使用手機掃描現場張貼的 QR Code（每個時段一張），或在館內簽到站刷志工證（借閱證）條碼。忘記簽到或簽退，請到「我的出勤紀錄」按「申請補登」。', scope: '全體', pinned: false },
-      { id: 'N04', date: '2026-09-25', tag: '公告', title: '閱覽組十一月排班開放登記', body: '請閱覽組志工於 10 月 25 日前完成十一月排班登記。', scope: '閱覽組', pinned: false }
+      { id: 'N03', date: '2026-10-01', tag: '提醒', title: '到班請記得簽到與簽退；忘記時請洽服務地點管理者補登', body: '簽到退可使用手機掃描現場張貼的 QR Code（每個時段一張），或在館內簽到站刷志工證（借閱證）條碼。忘記簽到或簽退，請到「我的出勤紀錄」按「申請補登」。', locScope: '全部', groupScope: '全部', pinned: false },
+      { id: 'N04', date: '2026-09-25', tag: '公告', title: '閱覽組十一月排班開放登記', body: '請閱覽組志工於 10 月 25 日前完成十一月排班登記。', locScope: '全部', groupScope: 'G3', pinned: false },
+      { id: 'N05', date: '2026-10-20', tag: '提醒', title: '總圖書館一樓服務台 11 月起調整志工交班位置', body: '11 月起總圖書館志工交班改在一樓服務台後方的志工休息室，請到班時先到休息室簽到。', locScope: 'L1', groupScope: '全部', pinned: false, by: '林雅雯' },
+      { id: 'N06', date: '2026-10-18', tag: '公告', title: '美術館展場志工 11 月導覽動線說明會', body: '11 月 3 日下午 2 點於美術館一樓會議室說明新展覽的導覽動線，請美術館組志工參加。', locScope: 'L4', groupScope: 'G7', pinned: false, by: '吳佩珊' }
     ],
 
-    /* 通知發送紀錄。通道一律 Email。kind：自動｜人工。target：全體｜分組｜個人 */
+    /* 通知發送紀錄。通道一律 Email。kind：自動｜人工。target：全體｜分組｜個人｜管理者。
+       locationId＝這一筆屬於哪個服務地點（人工通知＝發送時選的服務地點；自動通知＝事件所屬的服務地點）；null＝不屬於單一地點（全部地點、寄給總管理者的待處理通知），只有總管理者看得到（2026-12-02） */
     notifications: [
-      { id: 'M01', time: '2026-10-13 16:20', kind: '自動', event: '代班邀請', target: '個人', to: '王淑芬', subject: '林美惠 邀請您代班：10/31 下午 總圖書館', status: '成功' },
-      { id: 'M02', time: '2026-10-13 14:00', kind: '自動', event: '空缺班徵求', target: '分組', to: '總圖 當日未排班志工 3 人', subject: '10/24 上午 總圖書館 徵求代班', status: '成功' },
-      { id: 'M03', time: '2026-10-12 18:30', kind: '自動', event: '請假申請', target: '個人', to: '林美惠', subject: '陳志明 請您擔任 10/17 上午的代理人', status: '成功' },
-      { id: 'M04', time: '2026-10-09 10:00', kind: '人工', event: '公告通知', target: '分組', to: '閱覽組 共 5 人', subject: '十一月排班開放登記', status: '部分失敗', failed: ['張秀英（未留 Email）'] },
-      { id: 'M05', time: '2026-10-01 09:00', kind: '自動', event: '排班完成', target: '個人', to: '王淑芬', subject: '您的十月班表已確認', status: '成功' }
+      { id: 'M01', time: '2026-10-13 16:20', kind: '自動', event: '代班邀請', target: '個人', to: '王淑芬', subject: '林美惠 邀請您代班：10/31 下午 總圖書館', status: '成功', locationId: 'L1' },
+      { id: 'M02', time: '2026-10-13 14:00', kind: '自動', event: '空缺班徵求', target: '分組', to: '總圖 當日未排班志工 3 人', subject: '10/24 上午 總圖書館 徵求代班', status: '成功', locationId: 'L1' },
+      { id: 'M03', time: '2026-10-12 18:30', kind: '自動', event: '請假申請', target: '個人', to: '林美惠', subject: '陳志明 請您擔任 10/17 上午的代理人', status: '成功', locationId: 'L1' },
+      { id: 'M04', time: '2026-10-09 10:00', kind: '人工', event: '公告通知', target: '分組', to: '全部服務地點／總圖／閱覽組 共 5 人', subject: '十一月排班開放登記', status: '部分失敗', failed: ['張秀英（未留 Email）'], locationId: null },
+      { id: 'M06', time: '2026-10-08 11:00', kind: '自動', event: '違規記點', target: '個人', to: '吳麗華', subject: '違規記點通知：10/06 遲到 1 點', status: '成功', locationId: 'L4' },
+      { id: 'M07', time: '2026-10-05 08:00', kind: '自動', event: '休館通知', target: '分組', to: '全部服務地點 當日排班志工 6 人', subject: '休館通知：10/09、10/10 國慶連假場次取消', status: '成功', locationId: null },
+      { id: 'M05', time: '2026-10-01 09:00', kind: '自動', event: '排班完成', target: '個人', to: '王淑芬', subject: '您的十月班表已確認', status: '成功', locationId: 'L1' }
     ],
 
     /* 休館日：各服務地點的管理者自行設定；scope 為「全部」的是文化局總管理者設的全館預設 */
@@ -354,7 +360,7 @@
     ]
   };
 
-  var KEY = 'hcpl-volunteer-demo-v9';
+  var KEY = 'hcpl-volunteer-demo-v10';
 
   /* 個資遮罩的四個欄位（系統參數 piiMask 的鍵）；sample＝系統參數頁「套用後的例子」用的示範值 */
   var PII_FIELDS = [
@@ -439,6 +445,44 @@
       return Math.round((t(b) - t(a)) / 86400000);
     },
     byId: function (list, id) { for (var i = 0; i < list.length; i++) { if (list[i].id === id) { return list[i]; } } return null; },
+    /* IPv4 位址是否落在範圍內（範圍寫 a.b.c.d/n 或單一位址；原型只示範 IPv4） */
+    ipIn: function (ip, range) {
+      function n(s) { var p = String(s).split('.'); if (p.length !== 4) { return null; } return ((+p[0] << 24) >>> 0) + (+p[1] << 16) + (+p[2] << 8) + (+p[3]); }
+      var r = String(range).trim().split('/'), a = n(ip), b = n(r[0]);
+      if (a === null || b === null) { return false; }
+      var bits = r[1] === undefined ? 32 : Number(r[1]);
+      var mask = bits === 0 ? 0 : (0xFFFFFFFF << (32 - bits)) >>> 0;
+      return ((a & mask) >>> 0) === ((b & mask) >>> 0);
+    },
+    /* 公告與通知的發布對象兩欄（2026-12-02）：服務地點（'全部'｜地點 id）＋組別（'全部'｜'U:大組 id'｜組別 id） */
+    groupScopeText: function (state, g) {
+      if (!g || g === '全部') { return '全部組別'; }
+      if (String(g).indexOf('U:') === 0) { var u = HCV.byId(state.units, g.slice(2)); return (u ? u.name : '') + '（整個大組）'; }
+      var gr = HCV.byId(state.groups, g); if (!gr) { return ''; }
+      var uu = HCV.byId(state.units, gr.unitId); return (uu ? uu.name + '／' : '') + gr.name;
+    },
+    audienceText: function (state, locScope, groupScope) {
+      var allL = !locScope || locScope === '全部', allG = !groupScope || groupScope === '全部';
+      if (allL && allG) { return '全體志工'; }
+      var l = allL ? null : HCV.byId(state.locations, locScope);
+      return (allL ? '全部服務地點' : (l ? l.name : '')) + '／' + HCV.groupScopeText(state, groupScope);
+    },
+    /* 這位志工是不是在這個對象裡：服務地點符合（或全部）且組別符合（或全部、或屬於該大組） */
+    inAudience: function (state, v, locScope, groupScope) {
+      if (!v) { return false; }
+      var okL = !locScope || locScope === '全部' || (v.locationIds || []).indexOf(locScope) >= 0;
+      var g = groupScope || '全部', okG;
+      if (g === '全部') { okG = true; }
+      else if (g.indexOf('U:') === 0) { okG = HCV.unitIdsOf(state, v).indexOf(g.slice(2)) >= 0; }
+      else { okG = (v.groupIds || []).indexOf(g) >= 0; }
+      return okL && okG;
+    },
+    /* 這台電腦的 IP 對到哪些服務地點（停用的與沒填館內網路 IP 範圍的不算；2026-12-02） */
+    locationsByIp: function (state, ip) {
+      return state.locations.filter(function (l) {
+        return !l.disabled && (l.ipRanges || []).some(function (r) { return HCV.ipIn(ip, r); });
+      });
+    },
     slotLabel: function (state, slot) {
       var t = HCV.byId(state.slotTemplates, slot.templateId); var l = HCV.byId(state.locations, slot.locationId);
       return t.name + ' ' + t.start + '–' + t.end + '　' + l.name;
