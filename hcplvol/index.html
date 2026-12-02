@@ -719,26 +719,28 @@ function parseHash(){
 function go(hash){ location.hash = hash; }
 
 function renderNav(key){
+  /* 館內簽到站是公用電腦的畫面：就算這台瀏覽器有志工登入著，也不顯示主選單與使用者（2026-12-02） */
+  var logged = UI.logged && key !== 'station';
   var nav = document.getElementById('mainNav');
   var list = document.getElementById('navList');
   var drawer = document.getElementById('drawer');
-  var items = UI.logged ? MENU : GUEST_MENU;
+  var items = logged ? MENU : GUEST_MENU;
   list.innerHTML = items.map(function(m){
     return '<li><a href="#/'+m[0]+'" class="'+(m[0]===key?'on':'')+'">'+esc(m[1])+'</a></li>';
   }).join('');
-  nav.className = 'mainnav' + (UI.logged ? '' : ' hide');
+  nav.className = 'mainnav' + (logged ? '' : ' hide');
   /* 手機選單：頁首功能列在手機上收起來，所以網站導覽與文字大小也放進選單（長者要能在手機上放大字） */
   var dItems = [['home','回首頁']].concat(items);
-  if(UI.logged){ dItems = dItems.concat([['profile','個人資料'],['sitemap','網站導覽']]); }
+  if(logged){ dItems = dItems.concat([['profile','個人資料'],['sitemap','網站導覽']]); }
   drawer.innerHTML = dItems.map(function(m){
     return '<a href="#/'+m[0]+'" class="'+(m[0]===key?'on':'')+'">'+esc(m[1])+'</a>';
   }).join('') +
     '<button type="button" class="drawer-font" data-act="font">文字大小：<span class="drawer-font-now">'+esc(FONT_NAMES[UI.font])+'</span></button>' +
-    (UI.logged ? '<a href="#/" data-act="logout">登出</a>' : '');
+    (logged ? '<a href="#/" data-act="logout">登出</a>' : '');
   drawer.classList.remove('open');
 
   var box = document.getElementById('meBox');
-  if(UI.logged){
+  if(logged){
     box.className = 'me-box';
     box.innerHTML = '<b>'+esc(me().name)+'</b><a href="#/profile">個人資料</a><a href="#/" data-act="logout">登出</a>';
   } else {
@@ -1013,7 +1015,7 @@ PAGES.home = function(q){
     '</div>'+
     '<div class="card login-card">'+
       '<div class="card-h">立即登入</div>'+
-      '<div style="color:var(--brick);font-weight:800;margin-top:16px;border-left:4px solid var(--brick);padding-left:12px">志工服務管理平臺登入</div>'+
+      '<div style="color:var(--brick);font-weight:800;margin-top:16px">志工服務管理平臺登入</div>'+
       '<div class="field"><label for="lgId"><span class="req">*</span>帳號</label>'+
         '<input class="inp" id="lgId" type="text" autocomplete="username" placeholder="請輸入借閱證號或身分證字號" value="'+esc(LOGIN.id)+'"'+(LOGIN.msg ? ' aria-describedby="lgMsg"' : '')+'></div>'+
       '<div class="field"><label for="lgPw"><span class="req">*</span>密碼</label>'+
