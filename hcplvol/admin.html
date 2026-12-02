@@ -905,16 +905,14 @@ function renderTop() {
   var tw = document.getElementById('toolWho');
   if (tw) { tw.innerHTML = '<select data-change="switchAdmin" aria-label="切換登入身分" style="width:100%">' + opts + '</select>'; }
 }
-/* 後台登入畫面：開啟館內簽到站後，這台電腦的後台已登出（館方 2026-10-21）；或自己按了頂列的「登出」（lo.manual，不顯示簽到站那段說明） */
+/* 後台登入畫面：自己按了頂列的「登出」之後 */
 function renderLoggedOut() {
   var lo = S.adminLoggedOut;
   document.getElementById('side').innerHTML = '<div class="side__brand"><div class="side__org">新竹縣政府文化局</div>' +
     '<div class="side__name">志工服務管理平臺<small>管理後台</small></div></div>';
   document.getElementById('top').innerHTML = '<div class="crumb">管理後台<b>登入</b></div>';
   document.getElementById('content').innerHTML = card('登入管理後台',
-    (lo.manual ? '' : '<p class="hint hint--box">這台電腦已開啟「' + esc(lname(lo.locationId)) + '」的館內簽到站（' + esc(lo.at) + '），後台已同時登出。' +
-    '重新登入後，這台電腦的簽到站會同時關閉。</p>') +
-    '<div class="filters"' + (lo.manual ? '' : ' style="margin-top:12px"') + '><div class="fld"><label for="loAcct">帳號</label><input type="text" id="loAcct" autocomplete="username" value="' + esc(lo.acct || lo.by) + '"></div>' +
+    '<div class="filters"><div class="fld"><label for="loAcct">帳號</label><input type="text" id="loAcct" autocomplete="username" value="' + esc(lo.acct || lo.by) + '"></div>' +
     '<div class="fld"><label for="loPw">密碼</label><input type="password" id="loPw" autocomplete="current-password" value="********" aria-describedby="loLockNote"></div></div>' +
     '<p class="note" id="loLockNote" style="margin:0 0 10px">連續登入失敗 ' + S.params.adminLockFails + ' 次，帳號鎖定 ' + S.params.adminLockMinutes + ' 分鐘；忘記密碼請按「忘記密碼」收重設信。</p>' +
     (lo.msg ? '<div class="warn" role="alert" id="loMsg" style="margin-bottom:10px">' + esc(lo.msg) + '</div>' : '') +
@@ -1205,13 +1203,11 @@ ACTIONS.pwSet = function () {
   PW.done = true;
   render();
 };
-/* 「前往登入」：到後台登入畫面，帳號帶剛設好密碼的那個；這台電腦開著館內簽到站時沿用那個登入畫面，登入時一樣關站 */
+/* 「前往登入」：到後台登入畫面，帳號帶剛設好密碼的那個 */
 ACTIONS.pwGoLogin = function () {
   var a = (PW && HCV.byId(S.admins, PW.adminId)) || ME;
   PW = null;
-  var lo = S.adminLoggedOut;
-  if (lo && !lo.manual) { lo.acct = a.email; lo.adminId = a.id; }
-  else { S.adminLoggedOut = { manual: true, at: stamp(), by: a.name, acct: a.email, adminId: a.id }; }
+  S.adminLoggedOut = { manual: true, at: stamp(), by: a.name, acct: a.email, adminId: a.id };
   save(); render();
 };
 
@@ -1568,7 +1564,7 @@ function releaseProxyDuties(v, range, why) {
     if (lv.proxyId !== v.id || lv.status !== '待代理人回覆') { return; }
     if (range && !(range.from <= lv.to && lv.from <= range.to)) { return; }
     lv.status = '代理人婉拒'; lv.proxyRepliedAt = stamp();
-    mailTo(vname(lv.volunteerId), '代理人 ' + v.name + ' ' + why + '，您的請假單已退回，原排班不變，請重新指定代理人', '請假結果');
+    mailTo(vname(lv.volunteerId), '代理人 ' + v.name + ' ' + why + '，您的請假單已退回，原排班不變，請重新指定代理人', '請假結果', lvLoc(lv));
     n++;
   });
   (S.substitutions || []).forEach(function (sb) {
@@ -1752,7 +1748,7 @@ ACTIONS.appNext = function (el) {
   var v = vol(el.getAttribute('data-id'));
   v.applyStage = '待面試';
   S.notifications.unshift({ id: 'M' + (S.notifications.length + 1), time: stamp(), kind: '自動', event: '志工申請進度',
-    target: '個人', to: v.name, subject: '您的志工申請已進入面試階段', status: v.email ? '成功' : '失敗' });
+    target: '個人', to: v.name, subject: '您的志工申請已進入面試階段', status: v.email ? '成功' : '失敗', locationId: v.locationIds[0] || null });
   log('推進申請階段', pn(v.name) + '：階段改為 待面試');
   save(); render(); toast('已推進到待面試，並寄出通知信');
 };
@@ -1813,7 +1809,7 @@ ACTIONS.appPass = function (el) {
         fm.phone = v.phone || fm.phone; fm.email = v.email || fm.email;
         v.status = '已併入原資料'; v.applyStage = '通過'; v.mergedInto = fm.id;
         S.notifications.unshift({ id: 'M' + (S.notifications.length + 1), time: stamp(), kind: '自動', event: '申請進度',
-          target: '個人', to: v.name, subject: '您的志工申請已通過' + (fm.no ? '，志工編號 ' + fm.no : ''), status: fm.email ? '成功' : '失敗' });
+          target: '個人', to: v.name, subject: '您的志工申請已通過' + (fm.no ? '，志工編號 ' + fm.no : ''), status: fm.email ? '成功' : '失敗', locationId: v.locationIds[0] || null });
         log('審查通過（恢復原資料）', pn(v.name) + '（志工編號 ' + (fm.no || '空白') + '）');
         save(); render(); toast(v.name + ' 已通過，恢復原資料' + (fm.no ? '（志工編號 ' + fm.no + '）' : ''));
       }
@@ -1827,7 +1823,7 @@ ACTIONS.appPass = function (el) {
     onOk: function () {
       v.no = val('#apNo'); v.status = '在職'; v.applyStage = '通過';
       S.notifications.unshift({ id: 'M' + (S.notifications.length + 1), time: stamp(), kind: '自動', event: '志工申請結果',
-        target: '個人', to: v.name, subject: '您的志工申請已通過' + (v.no ? '，志工編號 ' + v.no : ''), status: v.email ? '成功' : '失敗' });
+        target: '個人', to: v.name, subject: '您的志工申請已通過' + (v.no ? '，志工編號 ' + v.no : ''), status: v.email ? '成功' : '失敗', locationId: v.locationIds[0] || null });
       log('審查通過', pn(v.name) + '（志工編號 ' + (v.no || '空白') + '）');
       save(); render(); toast(v.name + ' 已通過' + (v.no ? '，志工編號 ' + v.no : '；志工編號空白，可之後在志工明細填寫'));
     }
@@ -1910,7 +1906,7 @@ function draftSlots(L) {
 /* 發布：志工端的班表報名才會出現這個場次；草稿期間指派的志工這時才收到排班完成通知信 */
 function publishSlot(s) {
   delete s.published;
-  s.booked.forEach(function (vid) { mailTo(vname(vid), '排班通知：' + s.date + ' ' + stname(s) + ' ' + lname(s.locationId), '排班完成'); });
+  s.booked.forEach(function (vid) { mailTo(vname(vid), '排班通知：' + s.date + ' ' + stname(s) + ' ' + lname(s.locationId), '排班完成', s.locationId); });
   return s.booked.length;
 }
 ACTIONS.publishMonth = function () {
@@ -2107,7 +2103,7 @@ ACTIONS.tplSaveOne = function (el) {
         s.start = start; s.end = end; s.hours = hours;
         if (s.latestCheckin && (mins(s.latestCheckin) < mins(start) || mins(s.latestCheckin) > mins(end))) { s.latestCheckin = ''; cleared.push(s); }
         if (s.published !== false) {
-          s.booked.forEach(function (vid) { mailTo(vname(vid), '班表異動：' + s.date + ' ' + name + ' 改為 ' + start + '–' + end, '班表異動'); });
+          s.booked.forEach(function (vid) { mailTo(vname(vid), '班表異動：' + s.date + ' ' + name + ' 改為 ' + start + '–' + end, '班表異動', s.locationId); });
         }
       });
     }
@@ -2367,11 +2363,12 @@ function openSlotDrawer(id) {
     '<button class="btn btn--danger" data-act="slotCancel" data-id="' + s.id + '">取消這個場次</button>' +
     (draft ? '<button class="btn btn--pri" data-act="slotPublish" data-id="' + s.id + '">發布</button>' : ''));
 }
-function mailTo(name, subject, event) {
+/* locId＝事件所屬服務地點：發送紀錄依它決定哪些地點管理者看得到；null＝不屬於單一地點，只有總管理者看得到（2026-12-02） */
+function mailTo(name, subject, event, locId) {
   var v = S.volunteers.filter(function (x) { return x.name === name; })[0];
   S.notifications.unshift({ id: nextId('M', S.notifications), time: stamp(), kind: '自動', event: event || '班表異動',
     target: '個人', to: name, subject: subject, status: (v && !v.email) ? '失敗' : '成功',
-    failed: (v && !v.email) ? [name + '（未留 Email）'] : undefined });
+    failed: (v && !v.email) ? [name + '（未留 Email）'] : undefined, locationId: locId || null });
 }
 ACTIONS.slotSave = function (el) {
   var s = slotOf(el.getAttribute('data-id'));
@@ -2393,7 +2390,7 @@ ACTIONS.slotDrop = function (el) {
     body: '<p>把 <b>' + esc(vname(vid)) + '</b> 從 ' + esc(slotText(s)) + ' 移除' + (draft ? '。這個場次還是草稿，志工還沒收到排班通知，不會另外寄信。' : '，系統會寄信通知。') + '</p>',
     onOk: function (r) {
       s.booked = s.booked.filter(function (x) { return x !== vid; });
-      if (!draft) { mailTo(vname(vid), '班表異動：' + s.date + ' ' + stname(s) + ' 已取消', '班表異動'); }
+      if (!draft) { mailTo(vname(vid), '班表異動：' + s.date + ' ' + stname(s) + ' 已取消', '班表異動', s.locationId); }
       log('移除排班', pv(vid) + '　' + slotText(s) + '（' + r + '）');
       save(); closeDrawer(); render(); toast(draft ? '已移除' : '已移除並寄出通知');
     }
@@ -2405,7 +2402,7 @@ ACTIONS.slotAssign = function (el) {
   if (s.booked.length >= s.capacity) { toast('名額已滿，請先調整開放人數'); return; }
   s.booked.push(vid);
   var draft = s.published === false;
-  if (!draft) { mailTo(vname(vid), '排班通知：' + s.date + ' ' + stname(s) + ' ' + lname(s.locationId), '排班完成'); }
+  if (!draft) { mailTo(vname(vid), '排班通知：' + s.date + ' ' + stname(s) + ' ' + lname(s.locationId), '排班完成', s.locationId); }
   log('指派排班', pv(vid) + '　' + slotText(s) + (draft ? '（草稿，發布時才通知）' : ''));
   save(); closeDrawer(); render();
   toast('已指派 ' + vname(vid) + (draft ? '；場次發布時才寄排班完成通知信' : '，並寄出排班完成通知信'));
@@ -2417,7 +2414,7 @@ ACTIONS.slotCancel = function (el) {
     title: '取消場次', okText: '取消場次', reason: '原因（必填' + (draft || !s.booked.length ? '' : '，會通知已排班的志工') + '）',
     body: '<p>' + esc(slotText(s)) + '　已排班 ' + s.booked.length + ' 人' + (draft ? '（草稿，志工還沒收到通知，不會另外寄信）' : '') + '。</p>',
     onOk: function (r) {
-      if (!draft) { s.booked.forEach(function (vid) { mailTo(vname(vid), '班表異動：' + s.date + ' ' + stname(s) + ' 場次取消', '班表異動'); }); }
+      if (!draft) { s.booked.forEach(function (vid) { mailTo(vname(vid), '班表異動：' + s.date + ' ' + stname(s) + ' 場次取消', '班表異動', s.locationId); }); }
       S.slots = S.slots.filter(function (x) { return x.id !== s.id; });
       log('取消場次', slotText(s) + '（' + r + '）');
       save(); closeDrawer(); render(); toast(draft || !s.booked.length ? '已取消場次' : '已取消場次並通知志工');
@@ -2431,7 +2428,7 @@ ACTIONS.signupOk = function (el) {
   if (HCV.suspendedOn(vol(vid), s.date)) { toast(vname(vid) + ' 在這一天是停權期間，不能核可，請按「婉拒」'); return; }
   s.pending = s.pending.filter(function (x) { return x !== vid; });
   s.booked.push(vid);
-  mailTo(vname(vid), '排班核可通知：' + s.date + ' ' + stname(s), '排班完成');
+  mailTo(vname(vid), '排班核可通知：' + s.date + ' ' + stname(s), '排班完成', s.locationId);
   log('核可排班報名', pv(vid) + '　' + slotText(s));
   save(); closeDrawer(); render(); toast('已核可 ' + vname(vid) + ' 的報名');
 };
@@ -2442,7 +2439,7 @@ ACTIONS.signupNo = function (el) {
     body: '<p>' + esc(vname(vid)) + '　' + esc(slotText(s)) + '</p>',
     onOk: function (r) {
       s.pending = s.pending.filter(function (x) { return x !== vid; });
-      mailTo(vname(vid), '排班報名結果：' + s.date + ' ' + stname(s), '班表異動');
+      mailTo(vname(vid), '排班報名結果：' + s.date + ' ' + stname(s), '班表異動', s.locationId);
       log('婉拒排班報名', pv(vid) + '（' + r + '）');
       save(); closeDrawer(); render(); toast('已婉拒並通知志工');
     }
@@ -2461,7 +2458,7 @@ ACTIONS.vacancyNotify = function (el) {
   s.recruiting = true;   /* 已發徵求通知的空缺班，志工端不受次月報名截止日限制 */
   S.notifications.unshift({ id: nextId('M', S.notifications), time: stamp(), kind: '自動', event: '空缺班徵求',
     target: '分組', to: (S.params.substituteSameUnitOnly ? unit(loc(s.locationId).unitId).name : '全部大組') + ' 當日未排班志工 ' + targets.length + ' 人',
-    subject: s.date + ' ' + stname(s) + ' ' + lname(s.locationId) + ' 徵求志工（第 ' + n + ' 次）', status: '成功' });
+    subject: s.date + ' ' + stname(s) + ' ' + lname(s.locationId) + ' 徵求志工（第 ' + n + ' 次）', status: '成功', locationId: s.locationId });
   log('發送空缺班徵求通知', slotText(s) + '　第 ' + n + ' 次');
   save(); render();
   toast('已通知 ' + targets.length + ' 位代班範圍內、當天沒有排班的志工（第 ' + n + ' 次）');
@@ -2589,7 +2586,7 @@ ACTIONS.schImportOk = function () {
     }
     if (s.booked.indexOf(o.vid) >= 0 || s.booked.length >= s.capacity) { return; }
     s.booked.push(o.vid);
-    if (s.published !== false) { intoPub++; mailTo(vname(o.vid), '排班通知：' + s.date + ' ' + stname(s) + ' ' + L.name, '排班完成'); }
+    if (s.published !== false) { intoPub++; mailTo(vname(o.vid), '排班通知：' + s.date + ' ' + stname(s) + ' ' + L.name, '排班完成', L.id); }
   });
   log('批次匯入固定班', L.name + '　寫入 ' + c.ok.length + ' 筆（新建草稿場次 ' + made + ' 個）');
   if (c.ok.length) { F.month = ym(c.ok.map(function (o) { return o.date; }).sort()[0]); }
@@ -2650,7 +2647,7 @@ function autoRevoke(a) {
   auto.forEach(function (r) {
     if (r.typeId === nowType) { return; }
     r.status = '已撤銷'; r.note = '出勤紀錄已更正（撤銷人：系統）'; r.revokedBy = '系統';
-    mailTo(vname(a.volunteerId), '違規記點通知：' + a.date + ' 的記點已撤銷（出勤紀錄已更正）', '違規記點');
+    mailTo(vname(a.volunteerId), '違規記點通知：' + a.date + ' 的記點已撤銷（出勤紀錄已更正）', '違規記點', a.locationId);
     changed++;
   });
   if (nowType && S.params.autoPointFromAttendance && !auto.some(function (r) { return r.typeId === nowType && r.status === '有效'; })) {
@@ -2944,7 +2941,7 @@ ACTIONS.mkReject = function (el) {
     body: '<p>' + esc(vname(r.volunteerId) + '　' + r.date + '　' + tname(r.templateId)) + '</p>',
     onOk: function (x) {
       r.status = '已駁回'; r.rejectReason = x;
-      mailTo(vname(r.volunteerId), '出勤補登結果通知：' + r.date + ' 的補登申請未通過', '補登結果');
+      mailTo(vname(r.volunteerId), '出勤補登結果通知：' + r.date + ' 的補登申請未通過', '補登結果', recLoc(r));
       log('駁回補登申請', pv(r.volunteerId) + '　' + r.date + '（' + x + '）');
       save(); render(); toast('已駁回並通知志工');
     }
@@ -2992,7 +2989,7 @@ ACTIONS.attAddOk = function (el) {
   if (req) { req.status = '已補登'; req.attendanceId = a.id; }
   /* 這一班若還有志工送來、處理中的補登申請，一併結案（免得同一班補兩次） */
   (S.makeupRequests || []).forEach(function (x) { if (x.status === '處理中' && x.attendanceId === a.id) { x.status = '已補登'; } });
-  mailTo(vname(vid), '出勤補登結果通知：' + date, '補登結果');
+  mailTo(vname(vid), '出勤補登結果通知：' + date, '補登結果', a.locationId);
   log('補登出勤' + (req ? '（志工申請）' : ''), pv(vid) + '　' + date + '　' + h2(a.hours) + ' 小時' + (existed ? '（補在原本的紀錄）' : '（新增一筆）'));
   var msg = afterFix(a, isSuper() ? '已補登 ' + h2(a.hours) + ' 小時' : '已補登，待文化局總管理者確認時間');
   save(); closeDrawer(); render(); toast(msg);
@@ -3119,7 +3116,7 @@ ACTIONS.vioCreate = function () {
     points: pts, source: '管理者開立', status: '有效', note: val('#vwNote'), by: ME.name };
   r.expires = HCV.pointExpiry(S, r);   /* 失效日在開立當下就定好：之後改保存期限不回頭改已開的記點 */
   S.violations.push(r);
-  mailTo(vname(vid), '違規記點通知：' + r.date + '　' + vtName(r.typeId) + ' ' + r.points + ' 點', '違規記點');
+  mailTo(vname(vid), '違規記點通知：' + r.date + '　' + vtName(r.typeId) + ' ' + r.points + ' 點', '違規記點', recLoc(r));
   log('開立違規記點', pv(vid) + '　' + vtName(r.typeId) + ' ' + r.points + ' 點');
   save(); closeDrawer(); render();
   toast('已開立記點，' + vname(vid) + ' 目前累計 ' + activePts(vid) + ' 點');
@@ -3150,7 +3147,7 @@ ACTIONS.vioVoid = function (el) {
       '<p>撤銷後點數扣回，紀錄保留並標示為已撤銷，不會實體刪除。</p>',
     onOk: function (x) {
       r.status = '已撤銷'; r.note = x; r.by = ME.name;
-      mailTo(vname(r.volunteerId), '違規記點撤銷通知：' + r.date, '違規記點');
+      mailTo(vname(r.volunteerId), '違規記點撤銷通知：' + r.date, '違規記點', recLoc(r));
       log('撤銷違規記點', pv(r.volunteerId) + '　' + r.date + '（' + x + '）');
       save(); render(); toast('已撤銷，' + vname(r.volunteerId) + ' 目前累計 ' + activePts(r.volunteerId) + ' 點');
     }
@@ -3285,7 +3282,7 @@ function actApply(a, nv, notify) {
     S.notifications.unshift({ id: 'M' + (S.notifications.length + 1), time: stamp(), kind: '自動', event: '活動開設通知',
       target: a.targetGroupIds.length ? '分組' : '全體',
       to: a.targetGroupIds.length ? a.targetGroupIds.map(function (g) { return grp(g).name; }).join('、') : '全體志工',
-      subject: '新活動開放報名：' + a.title, status: '成功' });
+      subject: '新活動開放報名：' + a.title, status: '成功', locationId: a.locationId });
   }
   if (notify) { actNotify(a, '班表異動', '活動異動：' + a.title + ' 改為 ' + a.date + ' ' + a.time + ' ' + lname(a.locationId)); }
   log(isNew ? '新增活動' : '編輯活動', a.title + (notify ? '（日期時間地點改為 ' + a.date + ' ' + a.time + ' ' + lname(a.locationId) + '，已通知報名者 ' + a.enrolled.length + ' 人）' : ''));
@@ -3298,7 +3295,7 @@ function actNotify(a, event, subject) {
   S.notifications.unshift({ id: nextId('M', S.notifications), time: stamp(), kind: '自動', event: event, target: '分組',
     to: a.title + ' 已報名者 共 ' + a.enrolled.length + ' 人', subject: subject,
     status: noMail.length && noMail.length === a.enrolled.length ? '失敗' : (noMail.length ? '部分失敗' : '成功'),
-    failed: noMail.length ? noMail.map(function (v) { return v.name + '（未留 Email）'; }) : undefined });
+    failed: noMail.length ? noMail.map(function (v) { return v.name + '（未留 Email）'; }) : undefined, locationId: a.locationId });
 }
 /* 取消活動：只有活動開始前能取消（取消會寄信給已報名的志工）；必填原因、通知已報名者；活動留在清單標「已取消」、不能再報名；不做實體刪除 */
 ACTIONS.actCancel = function (el) {
@@ -3356,7 +3353,7 @@ ACTIONS.actAdd = function (el) {
   if (!v) { toast('請先輸入姓名或志工編號，選一位志工'); return; }
   if (a.enrolled.length >= a.capacity) { toast('名額已滿，請先調整活動名額'); return; }
   a.enrolled.push(v);
-  mailTo(vname(v), '活動報名成功：' + a.title, '活動報名');
+  mailTo(vname(v), '活動報名成功：' + a.title, '活動報名', a.locationId);
   log('手動加入活動報名', pv(v) + '　' + a.title);
   save(); ACTIONS.actRoster(el); render(); toast('已加入 ' + vname(v));
 };
@@ -3496,13 +3493,6 @@ PAGES.checkin = function () {
       '同一場第一次掃算簽到、最後一次掃算簽退。QR Code 內容只有服務地點與服務時段的代碼，不含個人資料。' +
       (L.qrLanOnly ? '這個地點已設定「現場 QR 簽到限館內網路」。' : '') + '</p></div>' +
 
-    '<div class="card"><div class="card__h"><h2>館內簽到站</h2>' +
-    '<div class="sp"><button class="btn btn--sm btn--pri" data-act="stationOpen" data-id="' + esc(s.locationId) + '">開啟館內簽到站（另開視窗）</button></div></div>' +
-    '<p class="note">給不方便用手機的志工：在館內電腦開啟簽到站後，志工自己刷志工證（借閱證）條碼就能簽到退。' +
-    '簽到站只顯示簽到結果，不顯示個人資料、名單與任何管理功能。<b>按下開啟後，這台電腦上登入的後台會同時登出</b>，' +
-    '簽到站改用只能刷證的站台身分，志工碰不到後台；要再用後台請重新登入，重新登入時這台電腦的簽到站會同時關閉。' +
-    '請用瀏覽器的無痕視窗開啟，只開得了自己館的簽到站。</p></div>' +
-
     '<div class="card"><div class="card__h"><h2>館員代刷條碼</h2></div>' +
     '<p class="note">現場人員在管理後台代志工刷志工證條碼，或直接輸入號碼；系統比對借閱證號，以及有填的志工編號。一般情況請志工自行到館內簽到站刷證即可。</p>' +
     '<div class="filters" style="margin-top:10px">' +
@@ -3549,18 +3539,6 @@ function ckDefaultTime(s) {
 var SIM_NOW = '';
 function ckNow(s) { return SIM_NOW || ckDefaultTime(s); }
 ACTIONS.toolTime = function (el) { SIM_NOW = el.value; render(); };
-/* 開啟館內簽到站：只開得了自己館的；開啟時這台電腦的後台登出，簽到站用只能刷證的站台身分 */
-ACTIONS.stationOpen = function (el) {
-  var lid = el.getAttribute('data-id');
-  if (!inScope(lid)) { toast('只能開啟自己館的簽到站'); return; }
-  if (!S.stationClosed) { S.stationClosed = {}; }
-  S.stationClosed[lid] = false;
-  S.adminLoggedOut = { at: stamp(), locationId: lid, by: ME.name };
-  log('開啟館內簽到站', lname(lid) + '（後台同時登出）');
-  save();
-  window.open('index.html#/station?loc=' + lid, '_blank', 'noopener');
-  render();
-};
 ACTIONS.adminLogin = function () {
   var lo = S.adminLoggedOut;
   /* 這個帳號鎖定中：不登入、顯示還要等幾分鐘；登入成功就把這個帳號的連續失敗次數歸零 */
@@ -3573,19 +3551,9 @@ ACTIONS.adminLogin = function () {
   /* 從設定密碼頁「前往登入」來的：用剛設好密碼的那個帳號登入，進那個人的首頁 */
   var who = lo && lo.adminId ? HCV.byId(S.admins, lo.adminId) : null;
   if (who && who.id !== ME.id) { S.currentAdminId = who.id; ME = who; F = {}; location.hash = '#/' + homePage(); }
-  /* 自己按「登出」之後再登入：回到原本的頁面 */
-  if (lo && lo.manual) {
-    log('登入', '來源 IP ' + demoIp(ME));
-    save(); render(); toast('已登入');
-    return;
-  }
-  if (lo) {
-    if (!S.stationClosed) { S.stationClosed = {}; }
-    S.stationClosed[lo.locationId] = true;
-    log('重新登入後台', '這台電腦的館內簽到站（' + lname(lo.locationId) + '）同時關閉');
-  }
-  save(); render();
-  toast('已登入；這台電腦的館內簽到站已同時關閉');
+  /* 登出之後再登入：回到原本的頁面 */
+  log('登入', '來源 IP ' + demoIp(ME));
+  save(); render(); toast('已登入');
 };
 ACTIONS.ckScan = function (el) {
   var s = slotOf(el.getAttribute('data-id'));
@@ -3686,13 +3654,26 @@ function leaveScope() {
 }
 function leaveDays(lv) { return HCV.diffDays(lv.from, lv.to) + 1; }
 /* 寄給管理者帳號的信（寄到帳號的 Email，B-17）；寫一筆發送紀錄 */
-function mailAdmins(list, subject, event) {
+function mailAdmins(list, subject, event, locId) {
   if (!list.length) { return; }
   var noMail = list.filter(function (a) { return !a.email; });
   S.notifications.unshift({ id: nextId('M', S.notifications), time: stamp(), kind: '自動', event: event, target: '管理者',
     to: list.map(function (a) { return a.name; }).join('、'), subject: subject,
     status: noMail.length === list.length ? '失敗' : (noMail.length ? '部分失敗' : '成功'),
-    failed: noMail.length ? noMail.map(function (a) { return a.name + '（未留 Email）'; }) : undefined });
+    failed: noMail.length ? noMail.map(function (a) { return a.name + '（未留 Email）'; }) : undefined, locationId: locId || null });
+}
+/* 請假單所屬的服務地點：第一班的地點；沒有班就用志工的第一個服務地點 */
+function lvLoc(lv) {
+  var s = (lv.slotIds || []).map(slotOf).filter(function (x) { return !!x; })[0];
+  if (s) { return s.locationId; }
+  var v = vol(lv.volunteerId); return v && v.locationIds.length ? v.locationIds[0] : null;
+}
+/* 補登申請、違規記點所屬的服務地點：有掛出勤紀錄就用那筆的地點，否則用志工的第一個服務地點 */
+function recLoc(r) {
+  if (r.locationId) { return r.locationId; }
+  var a = r.attendanceId ? HCV.byId(S.attendance, r.attendanceId) : null;
+  if (a) { return a.locationId; }
+  var v = vol(r.volunteerId); return v && v.locationIds.length ? v.locationIds[0] : null;
 }
 /* 「該地點管理者」：請假影響的班所在服務地點的地點管理者；沒有班（長假）就看申請人所屬的服務地點 */
 function leaveManagers(lv) {
@@ -3888,7 +3869,7 @@ ACTIONS.leaveApprove = function (el) {
         lv.status = '待文化局簽核';
         lv.managerApprovedAt = stamp();
         /* 長假第一關核准：寄給申請人（請假結果）與總管理者（管理者待處理通知），F-11 */
-        mailTo(vname(lv.volunteerId), '您的長假申請（' + lv.from + '～' + lv.to + '）服務地點已核准，送文化局簽核中', '請假結果');
+        mailTo(vname(lv.volunteerId), '您的長假申請（' + lv.from + '～' + lv.to + '）服務地點已核准，送文化局簽核中', '請假結果', lvLoc(lv));
         mailAdmins(S.admins.filter(function (a) { return a.role === '總管理者' && !a.disabled; }),
           '待處理：長假待文化局簽核　' + vname(lv.volunteerId) + ' ' + lv.from + '～' + lv.to, '管理者待處理通知');
         log('核准請假（第一關）', pv(lv.volunteerId) + ' 長假送文化局簽核');
@@ -3916,18 +3897,18 @@ ACTIONS.leaveApprove = function (el) {
         /* 核准通知三種人：申請人（哪幾班改給代理人、哪幾班轉空缺）、代理人（承接哪幾班）、地點管理者（哪幾班轉空缺、待安排） */
         mailTo(vname(lv.volunteerId), '您的長假已核准：' + lv.from + '～' + lv.to +
           (hasProxy ? '；改給代理人 ' + vname(lv.proxyId) + ' ' + sp2.toProxy.length + ' 班' + (sp2.toProxy.length ? '（' + dl(sp2.toProxy) + '）' : '') : '') +
-          '；轉為空缺 ' + sp2.released.length + ' 班' + (sp2.released.length ? '（' + dl(sp2.released) + '）' : ''), '請假結果');
+          '；轉為空缺 ' + sp2.released.length + ' 班' + (sp2.released.length ? '（' + dl(sp2.released) + '）' : ''), '請假結果', lvLoc(lv));
         if (hasProxy && sp2.toProxy.length) {
-          mailTo(vname(lv.proxyId), '長假代理確定：您承接 ' + vname(lv.volunteerId) + ' 的 ' + sp2.toProxy.length + ' 班（' + dl(sp2.toProxy) + '）', '請假結果');
+          mailTo(vname(lv.proxyId), '長假代理確定：您承接 ' + vname(lv.volunteerId) + ' 的 ' + sp2.toProxy.length + ' 班（' + dl(sp2.toProxy) + '）', '請假結果', lvLoc(lv));
         }
         var relLocs = [];
         sp2.released.forEach(function (sid) { var s = slotOf(sid); if (s && relLocs.indexOf(s.locationId) < 0) { relLocs.push(s.locationId); } });
         var mgrs = [];
         relLocs.forEach(function (l) { HCV.managersOf(S, l).forEach(function (a) { if (mgrs.indexOf(a) < 0) { mgrs.push(a); } }); });
         if (sp2.released.length) {
-          mailAdmins(mgrs.length ? mgrs : leaveManagers(lv), '待安排：' + vname(lv.volunteerId) + ' 長假釋出 ' + sp2.released.length + ' 班轉為空缺（' + dl(sp2.released) + '）', '管理者待處理通知');
+          mailAdmins(mgrs.length ? mgrs : leaveManagers(lv), '待安排：' + vname(lv.volunteerId) + ' 長假釋出 ' + sp2.released.length + ' 班轉為空缺（' + dl(sp2.released) + '）', '管理者待處理通知', lvLoc(lv));
         } else {
-          mailAdmins(leaveManagers(lv), '長假核准：' + vname(lv.volunteerId) + ' ' + lv.from + '～' + lv.to + (hasProxy ? '，代理人 ' + vname(lv.proxyId) : ''), '請假結果');
+          mailAdmins(leaveManagers(lv), '長假核准：' + vname(lv.volunteerId) + ' ' + lv.from + '～' + lv.to + (hasProxy ? '，代理人 ' + vname(lv.proxyId) : ''), '請假結果', lvLoc(lv));
         }
         log('長假簽核通過', pv(lv.volunteerId) + '　' + lv.from + '～' + lv.to + '　改給代理人 ' + sp2.toProxy.length + ' 班、轉為空缺 ' + sp2.released.length + ' 班');
         toast('已核准：' + (hasProxy ? sp2.toProxy.length + ' 班改給 ' + vname(lv.proxyId) + '、' : '') + sp2.released.length + ' 班轉為空缺（長假釋出）');
@@ -3943,9 +3924,9 @@ ACTIONS.leaveApprove = function (el) {
           if (!lv.proxyId) { s.longLeaveFrom = lv.volunteerId; }
         });
         /* 一般請假核准：申請人、代理人、該地點管理者各收一封請假結果（F-11） */
-        mailTo(vname(lv.volunteerId), '您的請假申請已核准：' + lv.from + (lv.to !== lv.from ? '～' + lv.to : ''), '請假結果');
-        if (lv.proxyId) { mailTo(vname(lv.proxyId), '請假代理確定：' + vname(lv.volunteerId) + ' ' + lv.from + (lv.to !== lv.from ? '～' + lv.to : '') + ' 的班改由您擔任', '請假結果'); }
-        mailAdmins(leaveManagers(lv), '請假核准：' + vname(lv.volunteerId) + ' ' + lv.from + (lv.proxyId ? '，代理人 ' + vname(lv.proxyId) : '，期間的班轉為空缺班'), '請假結果');
+        mailTo(vname(lv.volunteerId), '您的請假申請已核准：' + lv.from + (lv.to !== lv.from ? '～' + lv.to : ''), '請假結果', lvLoc(lv));
+        if (lv.proxyId) { mailTo(vname(lv.proxyId), '請假代理確定：' + vname(lv.volunteerId) + ' ' + lv.from + (lv.to !== lv.from ? '～' + lv.to : '') + ' 的班改由您擔任', '請假結果', lvLoc(lv)); }
+        mailAdmins(leaveManagers(lv), '請假核准：' + vname(lv.volunteerId) + ' ' + lv.from + (lv.proxyId ? '，代理人 ' + vname(lv.proxyId) : '，期間的班轉為空缺班'), '請假結果', lvLoc(lv));
         log('核准請假', pv(lv.volunteerId) + '　' + lv.from + '～' + lv.to);
         toast(lv.proxyId ? '已核准，班表已改為 ' + vname(lv.proxyId) : '已核准，期間的 ' + ids.length + ' 個班已轉為空缺班');
       }
@@ -3970,8 +3951,8 @@ ACTIONS.leaveReject = function (el) {
       var hq = lv.status === '待文化局簽核';
       lv.status = '已駁回'; lv.decisionNote = r;
       /* 駁回通知申請人；長假在文化局那一關被駁回時，另通知該地點管理者（F-11、B-05 第 8 點） */
-      mailTo(vname(lv.volunteerId), '您的請假申請未通過：' + lv.from, '請假結果');
-      if (hq) { mailAdmins(leaveManagers(lv), '長假未通過文化局簽核：' + vname(lv.volunteerId) + ' ' + lv.from + '～' + lv.to, '請假結果'); }
+      mailTo(vname(lv.volunteerId), '您的請假申請未通過：' + lv.from, '請假結果', lvLoc(lv));
+      if (hq) { mailAdmins(leaveManagers(lv), '長假未通過文化局簽核：' + vname(lv.volunteerId) + ' ' + lv.from + '～' + lv.to, '請假結果', lvLoc(lv)); }
       log('駁回請假', pv(lv.volunteerId) + '（' + r + '）');
       save(); render(); toast('已駁回並通知申請人');
     }
@@ -4002,9 +3983,9 @@ ACTIONS.subAssignOk = function (el) {
     if (s.booked.indexOf(to) < 0) { s.booked.push(to); }
   }
   /* 代班成立：原排班志工、代班志工、該地點管理者（F-11） */
-  mailTo(vname(to), '代班成立通知：' + (s ? s.date + ' ' + stname(s) : sb.slotLabel), '代班結果');
-  mailTo(vname(sb.fromVolunteerId), '代班成立通知：' + (s ? s.date + ' ' + stname(s) : sb.slotLabel), '代班結果');
-  if (s) { mailAdmins(HCV.managersOf(S, s.locationId), '代班成立：' + s.date + ' ' + stname(s) + '　' + vname(sb.fromVolunteerId) + ' → ' + vname(to), '代班結果'); }
+  mailTo(vname(to), '代班成立通知：' + (s ? s.date + ' ' + stname(s) : sb.slotLabel), '代班結果', (s ? s.locationId : null));
+  mailTo(vname(sb.fromVolunteerId), '代班成立通知：' + (s ? s.date + ' ' + stname(s) : sb.slotLabel), '代班結果', (s ? s.locationId : null));
+  if (s) { mailAdmins(HCV.managersOf(S, s.locationId), '代班成立：' + s.date + ' ' + stname(s) + '　' + vname(sb.fromVolunteerId) + ' → ' + vname(to), '代班結果', s.locationId); }
   log('手動指定代班', pv(sb.fromVolunteerId) + ' 的班改由 ' + pv(to) + ' 代班');
   save(); closeDrawer(); render(); toast('已指定 ' + vname(to) + ' 代班，班表已更新');
 };
@@ -4017,9 +3998,9 @@ ACTIONS.subCancel = function (el) {
       sb.status = '已取消';
       /* 代班取消：原排班志工、代班志工（有的話）、該地點管理者（F-11） */
       var s = sb.slotId ? slotOf(sb.slotId) : null, what = s ? s.date + ' ' + stname(s) : sb.slotLabel;
-      mailTo(vname(sb.fromVolunteerId), '代班已取消：' + what + '，仍由您到班', '代班結果');
-      if (sb.toVolunteerId) { mailTo(vname(sb.toVolunteerId), '代班已取消：' + what, '代班結果'); }
-      if (s) { mailAdmins(HCV.managersOf(S, s.locationId), '代班取消：' + what + '　' + vname(sb.fromVolunteerId), '代班結果'); }
+      mailTo(vname(sb.fromVolunteerId), '代班已取消：' + what + '，仍由您到班', '代班結果', (s ? s.locationId : null));
+      if (sb.toVolunteerId) { mailTo(vname(sb.toVolunteerId), '代班已取消：' + what, '代班結果', (s ? s.locationId : null)); }
+      if (s) { mailAdmins(HCV.managersOf(S, s.locationId), '代班取消：' + what + '　' + vname(sb.fromVolunteerId), '代班結果', s.locationId); }
       log('取消代班', pv(sb.fromVolunteerId) + '（' + r + '）');
       save(); render(); toast('已取消代班');
     }
@@ -4035,7 +4016,7 @@ ACTIONS.subNotify = function (el) {
   S.notifications.unshift({ id: 'M' + (S.notifications.length + 1), time: stamp(), kind: '自動', event: '空缺班徵求',
     target: '分組', to: (S.params.substituteSameUnitOnly && s ? unit(loc(s.locationId).unitId).name : '代班範圍內') + ' 當日未排班志工 ' + targets.length + ' 人',
     subject: (s ? s.date + ' ' + stname(s) + ' ' + lname(s.locationId) : sb.slotLabel) + ' 徵求代班（第 ' + sb.notifyCount + ' 次）',
-    status: '成功' });
+    status: '成功', locationId: s ? s.locationId : null });
   log('發送代班徵求通知', pv(sb.fromVolunteerId) + '　第 ' + sb.notifyCount + ' 次');
   save(); render();
   toast('已再通知 ' + targets.length + ' 位代班範圍內的志工（第 ' + sb.notifyCount + ' 次）');
@@ -4049,7 +4030,7 @@ ACTIONS.appFail = function (el) {
     onOk: function (reason) {
       v.applyStage = '未通過'; v.rejectNote = reason;   /* 申請仍留在申請案（status「審查中」只是還沒通過的申請），結果記在申請階段 */
       S.notifications.unshift({ id: 'M' + (S.notifications.length + 1), time: stamp(), kind: '自動', event: '志工申請結果',
-        target: '個人', to: v.name, subject: '您的志工申請審查結果', status: v.email ? '成功' : '失敗' });
+        target: '個人', to: v.name, subject: '您的志工申請審查結果', status: v.email ? '成功' : '失敗', locationId: v.locationIds[0] || null });
       log('審查未通過', pn(v.name) + '（' + reason + '）');
       save(); render(); toast('已記錄未通過並通知申請人');
     }
@@ -5510,7 +5491,7 @@ ACTIONS.holCreate = function () {
   if (hit.length && cancel) {
     hit.forEach(function (s) {
       s.booked.forEach(function (vid) {
-        mailTo(vname(vid), '休館通知：' + s.date + ' ' + stname(s) + ' 場次取消（' + name + '）', '班表異動');
+        mailTo(vname(vid), '休館通知：' + s.date + ' ' + stname(s) + ' 場次取消（' + name + '）', '班表異動', (scope === '全部' ? null : s.locationId));
         mailed++;
       });
     });
@@ -5552,35 +5533,85 @@ function ntCountText(list) {
         esc(noMail.map(function (v) { return v.name; }).join('、')) + '）'
       : '，全部都留有 Email');
 }
+/* 發布對象兩個下拉（公告與發送通知共用，2026-12-02）：服務地點＋組別。
+   「自己地點的志工」＝志工主檔「服務地點」欄裡有這個地點的志工；組別與服務地點互相獨立。
+   地點管理者：服務地點只列授權的地點（只有一個就固定）；組別只列「全部組別」加上所選地點有在職志工的組別，沒有大組選項。
+   總管理者：服務地點多一個「全部服務地點」，組別多兩個整個大組 */
+function audLocOpts() {
+  var o = isLocal() ? [] : [{ v: '全部', t: '全部服務地點' }];
+  myLocs().filter(function (l) { return !l.disabled; }).forEach(function (l) { o.push({ v: l.id, t: l.name }); });
+  return o;
+}
+function audGroupOpts(locScope) {
+  var o = [{ v: '全部', t: '全部組別' }];
+  if (!isLocal()) {
+    S.units.forEach(function (u) { o.push({ v: 'U:' + u.id, t: u.name + '（整個大組）' }); });
+    S.groups.forEach(function (g) { o.push({ v: g.id, t: unit(g.unitId).name + '／' + g.name }); });
+    return o;
+  }
+  var lids = locScope && locScope !== '全部' ? [locScope] : myLocIds();
+  var used = {};
+  S.volunteers.forEach(function (v) {
+    if (v.status !== '在職' || !v.locationIds.some(function (l) { return lids.indexOf(l) >= 0; })) { return; }
+    v.groupIds.forEach(function (g) { used[g] = true; });
+  });
+  S.groups.forEach(function (g) { if (used[g.id]) { o.push({ v: g.id, t: unit(g.unitId).name + '／' + g.name }); } });
+  return o;
+}
+/* pre＝欄位 id 前綴（an＝公告、nt＝發送通知）；cur＝目前的值 { loc, group } */
+function audFields(pre, cur, onChange) {
+  var lo = audLocOpts();
+  var locV = cur.loc && lo.some(function (o) { return o.v === cur.loc; }) ? cur.loc : lo[0].v;
+  var go = audGroupOpts(locV);
+  var grpV = cur.group && go.some(function (o) { return o.v === cur.group; }) ? cur.group : '全部';
+  var fixed = lo.length === 1;
+  var opt = function (list, v) { return list.map(function (o) { return '<option value="' + esc(o.v) + '"' + (o.v === v ? ' selected' : '') + '>' + esc(o.t) + '</option>'; }).join(''); };
+  return '<div class="fld"><label for="' + pre + 'Loc">服務地點</label><select id="' + pre + 'Loc" data-change="' + onChange + '"' +
+      (fixed ? ' disabled aria-describedby="' + pre + 'LocWhy"' : '') + '>' + opt(lo, locV) + '</select>' +
+      (fixed ? '<span class="note" id="' + pre + 'LocWhy">您只管理這個服務地點</span>' : '') + '</div>' +
+    '<div class="fld"><label for="' + pre + 'Group">組別</label><select id="' + pre + 'Group" data-change="' + onChange + '">' + opt(go, grpV) + '</select></div>';
+}
+function audVal(pre) {
+  var l = document.getElementById(pre + 'Loc'), g = document.getElementById(pre + 'Group');
+  return { loc: l ? l.value : '全部', group: g ? g.value : '全部' };
+}
+/* 換了服務地點：組別下拉跟著重列（地點管理者的組別依地點而定） */
+function audRefresh(pre) {
+  var cur = audVal(pre);
+  var g = document.getElementById(pre + 'Group');
+  if (!g) { return; }
+  var go = audGroupOpts(cur.loc);
+  var v = go.some(function (o) { return o.v === cur.group; }) ? cur.group : '全部';
+  g.innerHTML = go.map(function (o) { return '<option value="' + esc(o.v) + '"' + (o.v === v ? ' selected' : '') + '>' + esc(o.t) + '</option>'; }).join('');
+}
+ACTIONS.anAud = function () { audRefresh('an'); };
+/* 公告的管理範圍：服務地點是全部的只有總管理者看得到與管理；地點管理者只管服務地點是自己授權地點的 */
+function anMine(n) { return !isLocal() || ((n.locScope || '全部') !== '全部' && inScope(n.locScope)); }
+function anAudText(n) { return HCV.audienceText(S, n.locScope, n.groupScope); }
 /* 目前畫面上選到的收件對象 */
-function ntRecipients() {
+function ntTargets() {
   var modeEl = document.getElementById('ntMode');
-  var mode = modeEl ? modeEl.value : '全體';
-  var all = noticeVols();
-  if (mode === '依大組') {
-    var u = document.getElementById('ntUnit');
-    return all.filter(function (v) { return u && HCV.unitIdsOf(S, v).indexOf(u.value) >= 0; });
-  }
-  if (mode === '依組別') {
-    var g = document.getElementById('ntGroup');
-    return all.filter(function (v) { return g && v.groupIds.indexOf(g.value) >= 0; });
-  }
+  var mode = modeEl ? modeEl.value : '依服務地點與組別';
   if (mode === '個別志工') {
     var h = document.getElementById('ntVols');
     return (h && h.value ? h.value.split(',') : []).map(vol).filter(function (v) { return !!v; });
   }
-  return all;
+  var a = audVal('nt');
+  /* 收件人＝在職志工中，服務地點符合（或全部）且組別符合（或全部、或屬於該大組）；地點管理者選全部組別時仍只限自己的地點 */
+  return scopeVols().filter(function (v) { return v.status === '在職' && HCV.inAudience(S, v, a.loc, a.group); });
 }
 PAGES.notices = function () {
   F.tab = F.tab || '公告';
-  var body = tabs(['公告', '發送通知', '自動通知範本', '發送紀錄'], 'tab');
+  /* 自動通知範本只有總管理者看得到（2026-12-02） */
+  if (isLocal() && F.tab === '自動通知範本') { F.tab = '公告'; }
+  var body = tabs(isLocal() ? ['公告', '發送通知', '發送紀錄'] : ['公告', '發送通知', '自動通知範本', '發送紀錄'], 'tab');
   if (F.tab === '公告') { return card('公告與通知管理', body + noticeList(), '<button class="btn btn--pri" data-act="anNew">新增公告</button>'); }
   if (F.tab === '發送通知') { return card('公告與通知管理', body + noticeSend()); }
   if (F.tab === '自動通知範本') { return card('公告與通知管理', body + noticeTemplates()); }
   return card('公告與通知管理', body + noticeLog());
 };
 function noticeList() {
-  var rows = S.announcements.slice().sort(function (a, b) {
+  var rows = S.announcements.filter(anMine).sort(function (a, b) {
     if (a.pinned !== b.pinned) { return a.pinned ? -1 : 1; }
     return a.date < b.date ? 1 : -1;
   }).map(function (n) {
@@ -5588,7 +5619,7 @@ function noticeList() {
       '<b>' + esc(n.title) + '</b>' + (n.image ? '　<span class="note">有圖片</span>' : '') + (n.attachments && n.attachments.length ? '　<span class="note">附件 ' + n.attachments.length + '</span>' : '') +
       '<br><span class="note">' + esc(String(n.body).slice(0, 46)) +
       (String(n.body).length > 46 ? '…' : '') + '</span>',
-      esc(n.scope),
+      esc(anAudText(n)),
       (n.offline ? pill('已下架', 'bad') + ' ' : '') + (n.pinned ? pill('置頂', 'ok') : (n.offline ? '' : '<span class="note">—</span>')),
       '<div class="btnrow">' +
       '<button class="btn btn--sm" data-act="anEdit" data-id="' + n.id + '">編輯</button>' +
@@ -5668,19 +5699,13 @@ ACTIONS.anImgDel = function () {
 function anForm(n) {
   AN_FILES = (n && n.attachments ? n.attachments : []).map(function (f) { return { name: f.name, size: f.size }; });
   AN_IMG = n && n.image && n.image.src ? { name: n.image.name || '公告圖片', src: n.image.src } : null;
-  var scopes = [{ v: '全體', t: '全體志工' }].concat(S.groups.map(function (g) {
-    return { v: g.name, t: unit(g.unitId).name + '／' + g.name };
-  }));
   return '<div class="fld fld--wide"><label>標題</label><input type="text" id="anTitle" maxlength="100" value="' +
     esc(n ? n.title : '') + '"></div>' +
     '<div class="filters" style="margin-top:10px">' +
     '<div class="fld"><label>標籤</label><select id="anTag">' +
       ['公告', '活動', '提醒'].map(function (t) { return '<option' + (n && n.tag === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') +
     '</select></div>' +
-    '<div class="fld"><label>發布對象</label><select id="anScope">' +
-      scopes.map(function (s) {
-        return '<option value="' + esc(s.v) + '"' + (n && n.scope === s.v ? ' selected' : '') + '>' + esc(s.t) + '</option>';
-      }).join('') + '</select></div>' +
+    audFields('an', { loc: n ? n.locScope : '', group: n ? n.groupScope : '' }, 'anAud') +
     '<div class="fld"><label>發布起日</label><input type="date" id="anFrom" value="' + esc(n ? n.date : HCV.TODAY) + '"></div>' +
     '<div class="fld"><label>發布迄日</label><input type="date" id="anTo" value="' + esc(n && n.to ? n.to : '') + '"></div>' +
     '</div>' +
@@ -5703,6 +5728,7 @@ ACTIONS.anNew = function () {
 };
 ACTIONS.anEdit = function (el) {
   var n = HCV.byId(S.announcements, el.getAttribute('data-id'));
+  if (!n || !anMine(n)) { return; }
   openDrawer('編輯公告', anForm(n),
     '<button class="btn" data-act="closeDrawer">取消</button>' +
     '<button class="btn btn--pri" data-act="anSave" data-id="' + n.id + '">儲存</button>');
@@ -5714,7 +5740,10 @@ ACTIONS.anSave = function (el) {
   if (!bodyText) { toast('請填公告內文'); return; }
   if (val('#anTo') && val('#anFrom') && val('#anTo') < val('#anFrom')) { toast('發布迄日不得早於起日'); return; }
   var n = id ? HCV.byId(S.announcements, id) : { id: 'N' + (S.announcements.length + 11) };
-  n.title = title; n.body = bodyText; n.tag = val('#anTag'); n.scope = val('#anScope');
+  var aud = audVal('an');
+  if (n.id && id && !anMine(n)) { return; }
+  n.title = title; n.body = bodyText; n.tag = val('#anTag'); n.locScope = aud.loc; n.groupScope = aud.group;
+  if (!id) { n.by = ME.name; }
   n.date = val('#anFrom') || HCV.TODAY; n.to = val('#anTo'); n.pinned = checked('#anPinned');
   n.attachments = AN_FILES.slice();
   n.image = AN_IMG ? { name: AN_IMG.name, src: AN_IMG.src } : null;
@@ -5724,12 +5753,14 @@ ACTIONS.anSave = function (el) {
 };
 ACTIONS.anPin = function (el) {
   var n = HCV.byId(S.announcements, el.getAttribute('data-id'));
+  if (!n || !anMine(n)) { return; }
   n.pinned = !n.pinned;
   log(n.pinned ? '公告置頂' : '取消公告置頂', n.title);
   save(); render(); toast(n.pinned ? '已置頂' : '已取消置頂');
 };
 ACTIONS.anOff = function (el) {
   var n = HCV.byId(S.announcements, el.getAttribute('data-id'));
+  if (!n || !anMine(n)) { return; }
   n.offline = !n.offline;
   if (n.offline) { n.pinned = false; }
   log(n.offline ? '公告下架' : '公告重新上架', n.title);
@@ -5737,6 +5768,7 @@ ACTIONS.anOff = function (el) {
 };
 ACTIONS.anDel = function (el) {
   var n = HCV.byId(S.announcements, el.getAttribute('data-id'));
+  if (!n || !anMine(n)) { return; }
   confirmBox({
     title: '刪除公告', okText: '刪除', body: '<p>' + esc(n.title) + '</p><p>刪除後志工端立即看不到。</p>',
     onOk: function () {
@@ -5749,19 +5781,14 @@ ACTIONS.anDel = function (el) {
 function noticeSend() {
   var all = noticeVols();
   return '<div class="filters">' +
-    '<div class="fld"><label>發送對象</label><select id="ntMode" data-change="ntMode">' +
-      ['全體', '依大組', '依組別', '個別志工'].map(function (m) { return '<option>' + m + '</option>'; }).join('') +
+    '<div class="fld"><label for="ntMode">發送對象</label><select id="ntMode" data-change="ntMode">' +
+      ['依服務地點與組別', '個別志工'].map(function (m) { return '<option>' + m + '</option>'; }).join('') +
     '</select></div>' +
-    '<div class="fld" id="ntUnitBox" style="display:none"><label>大組</label><select id="ntUnit" data-change="ntCount">' +
-      S.units.map(function (u) { return '<option value="' + u.id + '">' + esc(u.name) + '</option>'; }).join('') +
-    '</select></div>' +
-    '<div class="fld" id="ntGroupBox" style="display:none"><label>組別</label><select id="ntGroup" data-change="ntCount">' +
-      S.groups.map(function (g) { return '<option value="' + g.id + '">' + esc(unit(g.unitId).name + '／' + g.name) + '</option>'; }).join('') +
-    '</select></div>' +
+    '<div id="ntAudBox" style="display:contents">' + audFields('nt', {}, 'ntAud') + '</div>' +
     '</div>' +
     '<div id="ntVolBox" style="display:none;margin-bottom:12px"><div class="sect">個別志工（輸入姓名或志工編號搜尋，可加多位）</div>' +
       volPick('ntVols', all, { multi: true, mail: true, onPick: 'ntCount' }) + '</div>' +
-    '<div class="hint hint--box" id="ntCount">' + ntCountText(all) + '</div>' +
+    '<div class="hint hint--box" id="ntCount">' + ntCountText(ntTargets()) + '</div>' +
     '<div class="fld fld--wide" style="margin-top:12px"><label>主旨</label><input type="text" id="ntSubject" maxlength="100"></div>' +
     '<div class="fld fld--wide"><label>內文</label><textarea id="ntBody" style="min-height:160px"></textarea></div>' +
     '<div class="btnrow" style="margin-top:12px">' +
@@ -5771,7 +5798,7 @@ function noticeSend() {
 }
 ACTIONS.ntMode = function (el) {
   var m = el.value;
-  var map = { ntUnitBox: '依大組', ntGroupBox: '依組別', ntVolBox: '個別志工' };
+  var map = { ntAudBox: '依服務地點與組別', ntVolBox: '個別志工' };
   Object.keys(map).forEach(function (id) {
     var box = document.getElementById(id);
     if (box) { box.style.display = m === map[id] ? '' : 'none'; }
@@ -5780,16 +5807,18 @@ ACTIONS.ntMode = function (el) {
 };
 ACTIONS.ntCount = function () {
   var box = document.getElementById('ntCount');
-  if (box) { box.innerHTML = ntCountText(ntRecipients()); }
+  if (box) { box.innerHTML = ntCountText(ntTargets()); }
 };
+ACTIONS.ntAud = function () { audRefresh('nt'); ACTIONS.ntCount(); };
 ACTIONS.ntSend = function () {
   var subject = val('#ntSubject'), bodyText = val('#ntBody');
   if (!subject) { toast('請填主旨'); return; }
   if (!bodyText) { toast('請填內文'); return; }
-  var list = ntRecipients();
+  var list = ntTargets();
   if (!list.length) { toast('請先選擇收件對象'); return; }
   var modeEl = document.getElementById('ntMode');
-  var mode = modeEl ? modeEl.value : '全體';
+  var mode = modeEl ? modeEl.value : '依服務地點與組別';
+  var aud = audVal('nt');
   var noMail = list.filter(function (v) { return !v.email; });
   confirmBox({
     title: '送出通知', okText: '確認送出',
@@ -5797,8 +5826,10 @@ ACTIONS.ntSend = function () {
     onOk: function () {
       S.notifications.unshift({
         id: 'M' + (S.notifications.length + 1), time: stamp(), kind: '人工', event: '管理者通知',
-        target: mode === '個別志工' ? '個人' : (mode === '全體' ? '全體' : '分組'),
-        to: mode === '個別志工' ? list.map(function (v) { return v.name; }).join('、') : mode + ' 共 ' + list.length + ' 人',
+        target: mode === '個別志工' ? '個人' : (aud.loc === '全部' && aud.group === '全部' ? '全體' : '分組'),
+        to: mode === '個別志工' ? list.map(function (v) { return v.name; }).join('、') : HCV.audienceText(S, aud.loc, aud.group) + ' 共 ' + list.length + ' 人',
+        /* 人工通知的服務地點：依服務地點與組別＝選的地點；個別志工＝地點管理者是他的地點（只有一個時），總管理者不屬於單一地點 */
+        locationId: mode === '個別志工' ? (isLocal() && myLocIds().length === 1 ? myLocIds()[0] : (isLocal() ? ntPickLoc(list) : null)) : (aud.loc === '全部' ? null : aud.loc),
         subject: subject,
         status: noMail.length === list.length ? '失敗' : (noMail.length ? '部分失敗' : '成功'),
         failed: noMail.length ? noMail.map(function (v) { return v.name + '（未留 Email）'; }) : undefined
@@ -5849,8 +5880,14 @@ ACTIONS.tmSave = function (el) {
   log('修改通知範本', t.event);
   save(); render(); toast('已儲存「' + t.event + '」範本；之後寄出的信會用新的內容');
 };
+/* 個別志工、地點管理者管好幾個地點時：收件人共同的、自己授權的第一個地點 */
+function ntPickLoc(list) {
+  var ids = myLocIds().filter(function (l) { return list.every(function (v) { return v.locationIds.indexOf(l) >= 0; }); });
+  return ids[0] || myLocIds()[0] || null;
+}
+/* 發送紀錄：地點管理者只看得到所屬服務地點是自己地點的（人工＝發送時選的地點，自動＝事件所屬地點）；不屬於單一地點的只有總管理者看得到（2026-12-02） */
 function noticeLog() {
-  var list = S.notifications;
+  var list = S.notifications.filter(function (m) { return !isLocal() || (m.locationId && inScope(m.locationId)); });
   if (F.ntKind) { list = list.filter(function (m) { return m.kind === F.ntKind; }); }
   if (F.ntStatus) { list = list.filter(function (m) { return m.status === F.ntStatus; }); }
   var rows = list.map(function (m) {
@@ -5940,7 +5977,6 @@ var ROLE_MATRIX = [
   ['排班與時段維護（含本地點的服務時段）', '本地點', '全部地點', '—'],
   ['批次匯入固定班（長期指派）', '本地點', '全部地點', '—'],
   ['服務地點設定（含管理者、排班設定、停用）', '\u2718', '\u2714', '—'],
-  ['開啟館內簽到站', '本地點', '全部地點', '—'],
   ['新進志工審查', '本地點', '全部地點', '—'],
   ['志工資料維護（組別、聯絡方式）', '本地點', '全部地點', '—'],
   ['組別的年度時數門檻', '\u2718', '\u2714', '—'],
