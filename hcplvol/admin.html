@@ -3181,7 +3181,7 @@ PAGES.activities = function () {
     var started = actStarted(a), ended = actEnded(a);
     var st = a.cancelled ? pill('已取消', 'bad') + (a.cancelReason ? '<div class="note">' + esc(a.cancelReason) + '</div>' : '')
       : (done ? pill('已結算 ' + done.length + ' 人', 'ok') : (ended ? pill('尚未結算', 'wait') : pill(started ? '進行中' : '尚未開始', 'info')));
-    var why = [!ended ? '活動結束後才能登記出席' : '', started ? '活動已開始，不能取消' : ''].filter(function (x) { return !!x; }).join('；');
+    var why = [!ended ? '活動結束後才能登記出席' : '', done ? '已結算的活動不能取消' : (started ? '活動已開始，不能取消' : '')].filter(function (x) { return !!x; }).join('；');
     var nid = 'acWhy' + a.id;
     var btns = a.cancelled
       ? '<button class="btn btn--sm" data-act="actRoster" data-id="' + a.id + '">報名名單</button>'

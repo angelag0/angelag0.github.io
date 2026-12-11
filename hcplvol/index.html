@@ -662,7 +662,7 @@ function head(name, sub){
 function tag(text, kind){ return '<span class="tag '+(kind||'t-grey')+'">'+esc(text)+'</span>'; }
 /* 內頁標題右下的功能列 .functionPanel：回上一頁、列印、Email 三顆（我的出勤紀錄、服務時數、我的違規記點用） */
 /* Email（2026-12-02）：把畫面上目前查到的那張表與查詢條件寄到志工本人的信箱，不跳對話框；
-   寄出後在功能列下方顯示「已寄到您的信箱：（遮罩後的 Email）」。沒填 Email 時按鈕照常可按，按了跳提示視窗「請先到個人資料填寫電子郵件」（Simmy 2026-12-02） */
+   寄出後在功能列下方顯示「已寄到您的信箱：（遮罩後的 Email）」。沒填 Email 時按鈕照常可按，按了跳提示視窗「請先到個人資料填寫電子郵件」 */
 var EMAIL_MSG = { page:'', text:'' };
 function pageTools(page){
   var mail = me().email;
@@ -951,6 +951,7 @@ ACTS['cap-refresh'] = function(){
   capCode = n;
   var el = document.getElementById('capImg');
   if(el){ el.textContent = capText(); }
+  [].forEach.call(document.querySelectorAll('.capTxt'), function(x){ x.textContent = capText(); });
 };
 ACTS['cap-sound'] = function(){
   var syn = window.speechSynthesis;
@@ -1133,6 +1134,24 @@ PAGES.policy = function(q){
 /* ---------- 志工申請與進度查詢 ---------- */
 var applyState = { done:false, no:'', queryMsg:'', stage:'' };
 /* 申請表的文字欄：標籤綁欄位、必填＊、錯誤訊息放欄位下方並以 aria-describedby 綁住（rgErr 寫入） */
+/* 志工申請表與申請進度查詢的驗證碼欄（F-12）：跟登入區同一組數字、同樣有重新整理與語音播放；錯誤訊息寫在欄位下方 */
+function capField(id){
+  return '<div class="field"><label for="'+id+'"><span class="req">*</span>驗證碼</label>'+
+    '<div class="cap-row">'+
+      '<input class="inp" id="'+id+'" type="text" inputmode="numeric" autocomplete="off" placeholder="請輸入驗證碼" aria-required="true" aria-describedby="'+id+'Err">'+
+      '<div class="cap-box">'+
+        '<span class="capTxt" style="flex:0 0 118px;text-align:center;font-family:Georgia,serif;font-size:1.4rem;letter-spacing:.2em;'+
+        'background:#f1ece7;border-radius:12px;padding:8px 0">'+esc(capText())+'</span>'+
+        '<button type="button" class="ic-btn" data-act="cap-refresh" aria-label="重新整理驗證碼" title="重新整理驗證碼">'+IC.refresh+'</button>'+
+        '<button type="button" class="ic-btn" data-act="cap-sound" aria-label="語音播放驗證碼" title="語音播放驗證碼">'+IC.sound+'</button>'+
+      '</div></div><div id="'+id+'Err"></div></div>';
+}
+/* 驗證碼檢核：沒填、填錯各一句；填錯時換一組新的（F-02 驗證碼「錯誤時重新產生」同一做法） */
+function capCheck(val){
+  if(!val){ return '請輸入驗證碼。'; }
+  if(val !== capCode){ ACTS['cap-refresh'](); return '驗證碼不正確，請重新輸入。'; }
+  return '';
+}
 function apField(id, label, ph){
   return '<div class="field"><label for="'+id+'"><span class="req">*</span>'+esc(label)+'</label>'+
     '<input class="inp" id="'+id+'" type="text" placeholder="'+esc(ph)+'" aria-required="true" aria-describedby="'+id+'Err"><div id="'+id+'Err"></div></div>';
@@ -1171,6 +1190,7 @@ PAGES.apply = function(){
        '<button type="button" class="linkish" id="apPrivacyBtn" data-act="apply-privacy" aria-haspopup="dialog">〈個人資料蒐集告知事項〉</button>'+
      '</div>'+
      '<div id="apConsentErr"></div>'+
+     capField('apCap')+
      '<div class="btn-row"><button class="btn btn-primary" data-act="apply-send">送出申請</button></div>');
 
   var stages = ['資料審核中','待面試','通過'];
@@ -1187,6 +1207,7 @@ PAGES.apply = function(){
         '<div class="card"><div class="card-h">申請進度查詢</div>'+
           '<div class="field"><label>借閱證號（身分證字號）</label><input class="inp" id="qCard" type="text" placeholder="例如 A123456789"></div>'+
           '<div class="field"><label>聯絡電話末四碼</label><input class="inp" id="qLast4" type="text" maxlength="4" placeholder="例如 5678"></div>'+
+          capField('qCap')+
           '<div class="btn-row"><button class="btn btn-primary btn-block" data-act="apply-query">查詢進度</button></div>'+
           (applyState.queryMsg ? '<div class="hint strong" style="margin-top:16px">'+applyState.queryMsg+'</div>' : '')+
           qBox+
@@ -1213,7 +1234,8 @@ ACTS['apply-send'] = function(){
     ['apPhone', v('apPhone') ? '' : '請輸入聯絡電話。'],
     ['apMail', !mail ? '請輸入電子郵件，審核進度的通知信會寄到這個信箱。' : (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail) ? '' : '電子郵件格式不正確，請檢查 @ 前後有沒有打錯。')],
     ['apGroups', picked.length ? '' : '請至少勾選一個申請組別。'],
-    ['apConsent', consent && consent.checked ? '' : '請先閱讀並勾選同意個人資料蒐集告知事項']
+    ['apConsent', consent && consent.checked ? '' : '請先閱讀並勾選同意個人資料蒐集告知事項'],
+    ['apCap', capCheck(v('apCap'))]
   ];
   var first = null;
   errs.forEach(function(e){ rgErr(e[0], e[1]); if(e[1] && !first){ first = e[0]; } });
@@ -1284,6 +1306,8 @@ ACTS['apply-query'] = function(){
     applyState.queryMsg = '請輸入借閱證號與聯絡電話末四碼。';
     render(); return;
   }
+  var capMsg = capCheck((document.getElementById('qCap').value || '').trim());
+  if(capMsg){ rgErr('qCap', capMsg); document.getElementById('qCap').focus(); return; }
   /* 兩欄都對得上才顯示；對不上一律同一句，不說是哪一欄錯，避免被拿來探測別人有沒有申請過 */
   var hit = null;
   S.volunteers.forEach(function(x){ if(String(x.cardNo).toUpperCase() === v && x.status === '審查中' && String(x.phone || '').replace(/\D/g, '').slice(-4) === l4){ hit = x; } });
