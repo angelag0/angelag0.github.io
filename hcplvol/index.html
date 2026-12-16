@@ -2050,9 +2050,9 @@ PAGES.checkin = function(){
         : '現在（'+esc(rf.at)+'）不在本時段可以打卡的時間內。')+'</div></div>';
   }
 
-  /* 館內電腦簽到退完成：這台是公用電腦，10 秒後自動登出（與館內簽到站結果卡 10 秒自動清掉一致） */
+  /* 館內電腦簽到退完成：這台是公用電腦，30 秒後自動登出，可延長 30 秒（與館內簽到站結果卡 30 秒自動清掉一致） */
   if(atLib && checkState.libDone && result){
-    result += '<div class="inline-note">這台是館內公用電腦，10 秒後自動登出。<button class="linkish" data-act="logout" style="margin-left:8px">現在登出</button></div>';
+    result += '<div class="inline-note">這台是館內公用電腦，30 秒後自動登出。<button class="linkish" data-act="lib-extend" style="margin-left:8px">延長 30 秒</button><button class="linkish" data-act="logout" style="margin-left:8px">現在登出</button></div>';
   }
 
   /* 主要按鈕：手機掃碼；館內的電腦（館內網路）直接按簽到、簽退，登入就已確認身分；家裡的電腦兩個都沒有 */
@@ -2091,7 +2091,7 @@ ACTS.scenario = function(el){ UI.scenario = el.value; uiSave(); checkState.msg =
 ACTS['out-scenario'] = function(el){ UI.outScenario = el.value; uiSave(); checkState.lanOk = false; };
 ACTS['checkin-reset'] = function(){ checkState.msg=''; checkState.err=''; checkState.libDone = false; render(); };
 ACTS.dev = function(el){ UI.device = el.getAttribute('data-v'); uiSave(); checkState.msg = ''; checkState.libDone = false; render(); };
-/* 館內電腦（館內網路）：登入後直接按「簽到」「簽退」，系統依網路位址判定是哪個服務地點；完成後 10 秒自動登出 */
+/* 館內電腦（館內網路）：登入後直接按「簽到」「簽退」，系統依網路位址判定是哪個服務地點；完成後 30 秒自動登出，按「延長 30 秒」重新計時 */
 var libTimer = null;
 function libLogoutLater(){
   if(libTimer){ window.clearTimeout(libTimer); }
@@ -2100,8 +2100,9 @@ function libLogoutLater(){
     if(devNow() === 'lib' && UI.logged && parseHash().key === 'checkin' && checkState.libDone){
       checkState.libDone = false; checkState.msg = ''; ACTS.logout();
     }
-  }, 10000);
+  }, 30000);
 }
+ACTS['lib-extend'] = function(){ libLogoutLater(); toast('已延長 30 秒'); };
 ACTS['lib-go'] = function(){
   checkState.err = '';
   var a = todayAttendance();
@@ -2318,7 +2319,7 @@ function stationCheck(cardNo){
     var cur = slots[0], curT = cur ? HCV.rule(S, cur) : null;
     /* 簽到人數上限只擋沒有排班的人：這一場的已排班人數加上已受理的未報名簽到人數已達名額才擋 */
     if(L && L.checkinCap && cur && cur.booked.length + walkinCount(cur) >= cur.capacity){
-      return { kind:'err', title:v.name+'　今天在本地點沒有排班', text:'這一場的簽到人數已達上限 '+cur.capacity+' 人，無法簽到，請洽現場管理人員。' };
+      return { kind:'err', title:'不受理', text:'本場次簽到人數已達上限，請洽現場管理人員' };
     }
     var at0 = curT ? scenTimes(curT).at : '09:05';
     S.attendance.push({ id:newId('AX'), volunteerId:v.id, slotId:null, date:S.today, locationId:locId,
@@ -2327,8 +2328,8 @@ function stationCheck(cardNo){
       walkinSlotId: cur ? cur.id : null,
       note:'當日未排班但到場簽到，由管理者決定是否發給時數' });
     save();
-    return { kind:'warn', title:v.name+'　已記錄到班（今天沒有排班）', time:at0, status:'未報名簽到',
-      text:'系統已記錄到班時間並通知服務地點管理者，由管理者決定是否發給時數。' };
+    return { kind:'warn', title:'已記錄到班', time:at0, status:'未報名簽到',
+      text:v.name+'，今天沒有您在這個時段的排班，已記錄到班，由管理者決定是否發給時數。' };
   }
   var slot = mine[0], t = HCV.rule(S, slot);
   var at = scenTimes(t).at;
@@ -2379,7 +2380,7 @@ PAGES.station = function(){
       '<h3>'+esc(r.title)+(r.status?'　'+statusTag(r.status):'')+'</h3>'+
       (r.time?'<div class="st-time">'+esc(r.time)+'</div>':'')+
       '<p style="margin:10px 0 0;font-size:1.1rem">'+esc(r.text)+'</p>'+
-      '<div class="btn-row"><button class="btn btn-ghost" data-act="station-next">下一位</button></div></div>';
+      '<div class="btn-row"><button class="btn btn-ghost" data-act="station-next">下一位</button><span class="hint" style="align-self:center">30 秒後自動清除</span><button class="linkish" data-act="station-extend">延長 30 秒</button></div></div>';
   }
   var slotRows = slots.map(function(s){
     var t = HCV.rule(S, s);
@@ -2428,13 +2429,17 @@ ACTS['station-go'] = function(){
   /* 每次刷證送出時再比對一次 IP：已不在這個地點的館內網路，就改顯示「不在館內網路」那一頁 */
   if(!stationLocs().some(function(l){ return l.id === stationState.loc; })){ stationState.result = null; stationState.offnet = true; render(); return; }
   stationState.result = stationCheck(no);
-  var stamp = Date.now(); stationState.stamp = stamp;
   render();
-  /* 十秒後自動清掉結果，讓下一位志工直接刷 */
+  stationClearLater();
+};
+/* 30 秒後自動清掉結果，讓下一位志工直接刷；按「延長 30 秒」重新計時 */
+function stationClearLater(){
+  var stamp = Date.now(); stationState.stamp = stamp;
   window.setTimeout(function(){
     if(stationState.stamp===stamp && stationState.result && parseHash().key==='station'){ stationState.result = null; render(); }
-  }, 10000);
-};
+  }, 30000);
+}
+ACTS['station-extend'] = function(){ if(stationState.result){ stationClearLater(); toast('已延長 30 秒'); } };
 
 /* ---------- 我的出勤紀錄 ---------- */
 /* pick＝申請補登表單選到的那一班（出勤紀錄 id）；從某一列按「申請補登」進來時先選好 */
