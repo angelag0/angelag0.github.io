@@ -257,7 +257,7 @@ button.linkish{border:0;padding:0;font:inherit;font-weight:700}
 .seg button.on{background:var(--brick);color:#fff}
 /* 月曆：.calendar（整個月曆）／.calendarNav（上個月、下個月）／.tableScroll（可左右捲動的月曆表格），
    每格為 .date（日期）＋.period（時段）；時段狀態 .available（可報名）／.mine（我的班）／.booked（已額滿）／.disable（不能報名），
-   休館 .closed，非本月 .grey。 */
+   休館 .closed（整格）／.closedLoc（看多個地點時只有其中一個地點休館），非本月 .grey。 */
 .calendar{position:relative;margin-top:20px}
 .calendarNav{display:flex;justify-content:center;align-items:center;gap:18px;margin:6px 0 18px}
 .calendarNav .current{font-size:1.15rem;font-weight:800;min-width:150px;text-align:center}
@@ -286,6 +286,7 @@ button.linkish{border:0;padding:0;font:inherit;font-weight:700}
 .tableScroll .period .booked{color:#a43d3d;background:#f7efec}
 .tableScroll .period .disable{color:#8a827b;background:#f2efec}
 .tableScroll .period .closed{color:var(--brick);text-align:center;font-weight:800;margin-top:10px;white-space:normal}
+.tableScroll .period .closedLoc{color:var(--brick);background:#f4f0ec;font-weight:800}
 .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px;font-size:.92rem;color:#5a544e}
 .legend i{display:inline-block;width:16px;height:16px;border-radius:5px;margin-right:6px;vertical-align:-3px;border:1px solid transparent}
 /* 內頁功能列 .functionPanel：回上一頁／列印／Email 三顆 */
@@ -1557,8 +1558,13 @@ function schedCalendar(){
   var multi = schedLocs().length > 1;
   var byDate = {};
   schedSlots().forEach(function(s){ (byDate[s.date] = byDate[s.date] || []).push(s); });
+  /* 每一天各服務地點的休館：全館預設（scope 全部）套到每個地點，地點自設的只套那個地點 */
+  var locs = schedLocs();
   var hols = {};
-  schedHolidays().forEach(function(h){ hols[h.date] = h; });
+  schedHolidays().forEach(function(h){
+    var m = hols[h.date] = hols[h.date] || {};
+    locs.forEach(function(l){ if(h.scope === '全部' || h.scope === l.id){ if(!m[l.id]){ m[l.id] = h; } } });
+  });
 
   var cells = [];
   var i;
@@ -1572,9 +1578,17 @@ function schedCalendar(){
     cells.slice(i,i+7).forEach(function(d){
       if(!d){ body += '<td class="blank"></td>'; return; }
       var date = dstr(ci.y, ci.m, d);
-      var hol = hols[date];
-      var slots = byDate[date] || [];
+      /* 只看一個地點、或看的每個地點當天都休館：整格休館。
+         看多個地點而只有部分休館：休館的地點一行「<地點>：休館　<名稱>」，其他地點的時段照常列出（2026-12-16） */
+      var holMap = hols[date] || {};
+      var closedLocs = locs.filter(function(l){ return !!holMap[l.id]; });
+      var allClosed = closedLocs.length > 0 && closedLocs.length === locs.length;
+      var hol = allClosed ? holMap[closedLocs[0].id] : null;
+      var slots = (byDate[date] || []).filter(function(s){ return !holMap[s.locationId]; });
       var per = hol ? '<div class="closed">休館<br>'+esc(hol.name)+'</div>' :
+        closedLocs.map(function(l){
+          return '<div class="closedLoc">'+esc(l.name)+'：休館　'+esc(holMap[l.id].name)+'</div>';
+        }).join('') +
         slots.map(function(s){
           var t = tpl(s.templateId), st = slotState(s);
           var where = multi ? esc(locName(s.locationId))+' ' : '';
